@@ -139,7 +139,7 @@ const RULE = {
   pHome: 0.25,        // 집에서 함께 지낼 때 하루에 걸릴 확률
   vaccinated: 24, vaccineEffect: 0.5,
   clinic: 2,          // 병원이 하루에 진료할 수 있는 사람 수
-  closeAt: [2, 4, 6, 7, 9, 11],   // 아픈 사람이 이만큼이면 다음 날부터 한 곳씩 멈춘다
+  closeAt: [7, 8, 8, 9, 10, 11],   // 아픈 사람이 이만큼이면 다음 날부터 한 곳씩 멈춘다
   band: [[2,3],[3,5],[5,8],[8,12],[11,16],[14,20],[17,23],[19,26]] // 1판 날짜별 누적 감염자 범위
 };
 const PLACE_IDS = ['library','snack','airport','park','sports','pool'];
@@ -376,7 +376,7 @@ function view(kind, html='', cls='') {   // kind: map | panel
 const click = sel => new Promise(ok => document.querySelectorAll(sel).forEach(b => b.addEventListener('click', () => { beep(520); ok(b); }, {once:true})));
 const onPlace = f => { const h = e => { const g = e.target.closest('.place.open'); if (g && (e.type==='click' || e.key==='Enter' || e.key===' ')) { e.preventDefault(); f(g.dataset.id); } }; map.classList.add('can'); map.onclick = h; map.onkeydown = h; hand(); };
 const where = t => { const e = $('steps').querySelector('.now'); if (e) e.textContent = t; };
-const SIMPLE = '이 게임은 실제보다 단순하게 만들었어요.';
+const SIMPLE = '이 게임은 실제보다 단순하게 만들었어요. 게임 속 독감은 실제보다 훨씬 빨리 퍼져요. 실제 독감으로 마을이 이렇게 멈추는 일은 드물어요.';
 const DEFAULT_FAV = () => ['library','snack','sports'];
 const shutOrder = () => { const o = PLACE_IDS.filter(x=>!G.fav.includes(x)); return [o[0], ...G.fav, o[1], o[2]]; };
 const auto = (s, two) => { while (s.day < 8) { const o = PLACE_IDS.filter(x=>!s.closed.includes(x)), c = o.length ? pick(o,rnd) : 'home'; if (two) stepDay(s,c,rnd,false); else stepLesson(s,c,rnd); } };
