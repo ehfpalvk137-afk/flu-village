@@ -103,12 +103,6 @@ td:not(:first-child),th:not(:first-child){white-space:nowrap}
 .mine{font-size:1.3rem;font-weight:800;padding-left:1.2em;overflow-wrap:anywhere}
 .panel.wait{background:var(--ink);color:#fff;text-align:center}
 .wait button{color:var(--ink)}
-#veil,#teach{position:absolute;inset:0;z-index:9;display:none;align-items:center;justify-content:center;background:rgba(43,35,80,.92);padding:16px}
-#veil{color:#fff;flex-direction:column;gap:20px;font-size:2rem;font-weight:800;text-align:center}
-#veil button{font-size:1.1rem;color:var(--ink)}
-#teach>div{background:#fff;border-radius:20px;padding:20px;max-width:760px;max-height:100%;overflow:auto}
-#jump{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px;margin-bottom:14px}
-#veil.show,#teach.show{display:flex}
 .fade{transition:opacity .5s}
 @media(max-width:760px){
  footer{flex-direction:column;align-items:stretch;gap:8px;padding:10px 14px}
@@ -130,14 +124,10 @@ td:not(:first-child),th:not(:first-child){white-space:nowrap}
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs id="defs"></defs></svg>
 <div id="app">
- <header><ol id="steps" aria-label="게임 순서"></ol><button id="snd" aria-pressed="false">소리 켜기</button><button id="tb">선생님</button></header>
+ <header><ol id="steps" aria-label="게임 순서"></ol><button id="snd" aria-pressed="false">소리 켜기</button></header>
  <div id="stage"><svg id="map" viewBox="0 0 1000 560" role="group" aria-label="우리 마을"></svg><div id="win"></div><div id="panel" class="panel"></div></div>
  <footer id="foot"><div id="say"><div id="txt" aria-live="polite"></div><div id="btns"></div></div><div id="chart" class="chart"></div></footer>
 </div>
-<div id="veil"><div>잠깐 멈췄어요.<br>선생님을 보세요.</div><button id="resume" class="go">다시 시작</button></div>
-<div id="teach" role="dialog" aria-label="선생님 메뉴"><div><h2>선생님 메뉴</h2><div id="jump"></div>
-<p class="note">게임은 저절로 이어져요. 설명할 때는 «잠깐 멈춤»을 누르세요. 접종 안 한 마을은 수업 흐름에 맞게 병이 퍼지는 속도를 맞췄고, 접종한 마을은 나온 그대로예요. 두 마을을 공평하게 견주려면 비교 화면의 «1,000번 평균»을 보세요.</p>
-<div class="tabs"><button id="pause">잠깐 멈춤</button><button id="again">처음부터</button><button id="tclose" class="go">닫기</button></div></div></div>
 <script>
 {
 /* 코덱스로 그린 캐릭터 그림 (h 건강, s 아픔) */
@@ -336,7 +326,7 @@ async function walk(T, ms, trail) {
   let t = 0, last = performance.now();
   while (t < ms) {
     await tick(); if (me !== run) return new Promise(()=>{});
-    const n = performance.now(); if (!paused) t += Math.min(n-last, 120); last = n;
+    const n = performance.now(); t += Math.min(n-last, 120); last = n;
     for (const o of L) {
       const f = Math.max(0, Math.min(1, (t/ms-o.wait)/(1-.22))); let left = f*o.len, k = 0;
       while (k < o.seg.length-1 && left > o.seg[k]) left -= o.seg[k++];
@@ -350,12 +340,12 @@ async function walk(T, ms, trail) {
 const bubble = n => $('top').innerHTML = n ? `<g transform="translate(625 84)">${R(-120,-32,240,66,'#fff',12,'stroke="#d9480f" stroke-width="4"')}<text y="-6" font-size="23">오늘 진료 끝</text><text y="23" font-size="23">못 받은 사람 ${n}명</text></g>` : '';
 
 /* ===== 진행 도구 ===== */
-let run = 0, paused = false, ac = null;
+let run = 0, ac = null;
 const fresh = () => ({animal:0, picking:false, fav:[], s1:null, s2:null, avg:null});
 let G = fresh();
 const STEP = {start:0,one:1,rewind:2,two:3,compare:4,cards:5,write:5,end:6}, STEPS = ['접종 전','되감기','접종 후','비교','글쓰기'];
 $('steps').innerHTML = STEPS.map(x=>`<li>${x}</li>`).join('');
-const sleep = ms => new Promise(ok => { const me = run; let left = ms, t = performance.now(); const f = () => { if (me !== run) return; const n = performance.now(); if (!paused) left -= n-t; t = n; if (left <= 0) ok(); else setTimeout(f, 40); }; f(); });
+const sleep = ms => new Promise(ok => { const me = run; let left = ms, t = performance.now(); const f = () => { if (me !== run) return; const n = performance.now(); left -= n-t; t = n; if (left <= 0) ok(); else setTimeout(f, 40); }; f(); });
 function beep(...f) { if (!ac) return; f.forEach((x,i) => { const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime+i*.14; o.type='triangle'; o.frequency.value = x; g.gain.setValueAtTime(.12,t); g.gain.exponentialRampToValueAtTime(.001,t+.3); o.connect(g).connect(ac.destination); o.start(t); o.stop(t+.3); }); }
 const say = (...l) => $('txt').innerHTML = l.filter(Boolean).map(x=>`<p>${x}</p>`).join('');
 const ask = (...b) => new Promise(ok => {
@@ -367,7 +357,7 @@ async function flow(label, ms) {
   let done = false, t = 0, last = performance.now(); const me = run;
   $('btns').innerHTML = `<button class="go auto"><i></i><span>${label}</span></button>`;
   const b = $('btns').firstChild, bar = b.firstChild; $('btns').onclick = null; b.onclick = () => { done = true; beep(520); };
-  while (!done && t < ms) { await tick(); if (me !== run) return new Promise(()=>{}); const n = performance.now(); if (!paused) t += Math.min(n-last, 120); last = n; bar.style.width = Math.min(100, t/ms*100)+'%'; }
+  while (!done && t < ms) { await tick(); if (me !== run) return new Promise(()=>{}); const n = performance.now(); t += Math.min(n-last, 120); last = n; bar.style.width = Math.min(100, t/ms*100)+'%'; }
   $('btns').innerHTML = '';
 }
 let handTimer = 0;
@@ -390,7 +380,7 @@ const SIMPLE = '이 게임은 실제보다 단순하게 만들었어요.';
 const DEFAULT_FAV = () => ['library','snack','sports'];
 const shutOrder = () => { const o = PLACE_IDS.filter(x=>!G.fav.includes(x)); return [o[0], ...G.fav, o[1], o[2]]; };
 const auto = (s, two) => { while (s.day < 8) { const o = PLACE_IDS.filter(x=>!s.closed.includes(x)), c = o.length ? pick(o,rnd) : 'home'; if (two) stepDay(s,c,rnd,false); else stepLesson(s,c,rnd); } };
-function ensure(two) {   // 선생님이 건너뛰었을 때 앞 장면을 자동으로 채운다
+function ensure(two) {   // 앞 장면 기록이 없으면 자동으로 채운다
   if (G.fav.length < 3) G.fav = DEFAULT_FAV();
   if (!G.s1 || G.s1.day < 8) { G.s1 = newTown({order:shutOrder()}, rnd); G.s2 = null; auto(G.s1,false); }
   if (two && (!G.s2 || G.s2.day < 8)) { G.s2 = newTown({vaccine:true,zero:G.s1.zero,order:shutOrder()}, rnd); auto(G.s2,true); }
@@ -566,18 +556,9 @@ S.end = async () => {
   beep(392,494,587,784); ask([1,'처음부터 다시']).then(()=>go('start'));
   for (;;) { t.people.forEach(p=>p.loc=pick(PLACE_IDS,rnd)); await walk(spots(t,{seen:[],wait:[]}), 3200); await sleep(900); }
 };
-async function go(name) { const me = ++run; paused = false; $('veil').classList.remove('show'); while (name && me === run) { const k = STEP[name]; [...$('steps').children].forEach((e,i)=>{ e.textContent = STEPS[i]; e.className = i+1<k?'done':i+1===k?'now':''; if (i+1===k) e.setAttribute('aria-current','step'); else e.removeAttribute('aria-current'); }); name = await S[name](); } }
+async function go(name) { const me = ++run; while (name && me === run) { const k = STEP[name]; [...$('steps').children].forEach((e,i)=>{ e.textContent = STEPS[i]; e.className = i+1<k?'done':i+1===k?'now':''; if (i+1===k) e.setAttribute('aria-current','step'); else e.removeAttribute('aria-current'); }); name = await S[name](); } }
 
-/* ===== 선생님 단추 ===== */
-const J = [['start','처음 화면'],['one','접종 안 한 마을'],['rewind','되감기'],['two','접종한 마을'],['compare','두 마을 비교'],['cards','진짜 있었던 일'],['write','한 문장 쓰기'],['end','마지막 화면']];
-$('jump').innerHTML = J.map(([k,n])=>`<button data-k="${k}">${n}</button>`).join('');
-const shutMenu = () => $('teach').classList.remove('show');
-$('tb').onclick = () => { paused = true; $('teach').classList.add('show'); $('tclose').focus(); };
-$('tclose').onclick = () => { shutMenu(); paused = false; };
-$('jump').onclick = e => { const b = e.target.closest('button'); if (b) { shutMenu(); go(b.dataset.k); } };
-$('again').onclick = () => { shutMenu(); go('start'); };
-$('pause').onclick = () => { shutMenu(); $('veil').classList.add('show'); };
-$('resume').onclick = () => { paused = false; $('veil').classList.remove('show'); };
+/* ===== 소리 ===== */
 $('snd').onclick = () => { try { if (ac) { ac.close(); ac = null; } else { ac = new (window.AudioContext||window.webkitAudioContext)(); ac.resume(); beep(520,660); } } catch { ac = null; } $('snd').textContent = ac ? '소리 끄기' : '소리 켜기'; $('snd').setAttribute('aria-pressed', !!ac); };
 go('start');
 }
