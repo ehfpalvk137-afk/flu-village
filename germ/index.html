@@ -1,0 +1,1655 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>세균 막기 대작전</title>
+<script>
+/* =====================================================================
+   선생님이 고치는 곳 — 문제 데이터
+   ---------------------------------------------------------------------
+   ■ 상황 하나 = { place, face, text, route, choices, good, bad, why }
+     place  : 장소 (아래 PLACES 의 이름: home road class break gym lunch leave night)
+     face   : 문제를 보는 동안 주인공 표정 (happy / worried / sick)
+     text   : 상황 문장 (20자 안팎)
+     route  : 감염 경로 이름표 (접촉 / 비말 / 공기 / 물 / 침 / 음식 / 상처 / 튼튼 / "" )
+     choices: [글자, 모션, 표시]  ← 표시가 "정답"인 것이 정답. 순서는 게임에서 섞인다.
+              표시 "탓하기"   = 아픈 친구를 놀리거나 탓하는 오답 (응원 메시지가 나온다)
+              표시 "아픈데등교" = 아픈데 학교에 가는 오답 (짝꿍에게 옮는 결과가 이어진다)
+              모션 이름: cough handwash rubEye stomach fever itch mask ventilate vaccine
+                        warm sleep towel own plate bottle no cheer highfive help think
+                        bandage dryFeet socks oops (정답이면 성공 모션, 오답이면 실패 모션)
+     good   : 정답일 때 나비효과 4칸 [나, 짝꿍/가족, 우리 반, 학교]
+     bad    : 오답일 때 나비효과 4칸
+     why    : "왜 그럴까요?" 설명 한 줄
+     stayHome: true 이면 "학교에 갈까, 집에서 쉴까?" 문제
+   ■ 병 하나 = DISEASES 배열의 { ... } 하나. 통째로 지우면 챕터가 빠진다.
+   ===================================================================== */
+
+const GAME_TITLE = "세균 막기 대작전! 우리 반을 지켜라";
+
+const PLACES = {
+  home:     { icon: "🏠", name: "아침 집",   scene: "home" },
+  road:     { icon: "🚶", name: "등굣길",    scene: "road" },
+  class:    { icon: "🏫", name: "교실",      scene: "class" },
+  break:    { icon: "🏃", name: "쉬는 시간", scene: "class" },
+  gym:      { icon: "🏃", name: "체육",      scene: "gym" },
+  lunch:    { icon: "🍚", name: "급식",      scene: "lunch" },
+  leave:    { icon: "🎒", name: "하교",      scene: "leave" },
+  night:    { icon: "🌙", name: "저녁 집",   scene: "night" },
+  sickhome: { icon: "🏠", name: "쉬는 날",   scene: "home" }
+};
+
+/* 반 친구 24명 (가명) */
+const FRIEND_NAMES = ["콩이","별이","달이","솔이","봄이","단비","하늬","바다","나래","초롱","보리","구름",
+                      "다솜","새봄","은솔","한결","슬기","가람","누리","이슬","꽃님","해님","모아","라온"];
+
+/* 잘 안 지키는 친구가 하는 행동 (화면에 "OO 친구가 ..." 로 나온다) */
+const FRIEND_BAD_ACTS = [
+  "손을 안 씻고 간식을 나눠 주려 해요",
+  "입을 안 가리고 기침을 해요",
+  "마스크를 턱에 걸치고 있어요",
+  "물병을 같이 마시자고 해요",
+  "손으로 눈을 비비고 있어요",
+  "코 푼 휴지를 책상에 두었어요"
+];
+/* 잘 지키는 친구가 하는 행동 */
+const FRIEND_GOOD_ACTS = [
+  "비누로 손가락 사이까지 씻고 왔어요",
+  "옷소매로 입을 가리고 기침해요",
+  "창문을 살짝 열어 두었어요",
+  "자기 물병만 챙겨 마셔요"
+];
+
+const DISEASES = [
+/* ---------------------------------------------------------------- 1. 감기 */
+{
+  key: "cold", name: "감기", germ: "cold", spread: 2, time: [20, 12],
+  routes: "비말, 접촉", symptom: "콧물, 기침",
+  prevent: ["기침할 때 옷소매로 가리기", "비누로 손 씻기", "몸 따뜻하게 하기"],
+  intro: null,
+  situations: [
+    { place: "home", face: "worried", text: "열은 없고 콧물만 조금 나요", route: "비말",
+      choices: [["마스크를 쓰고 등교하기","mask","정답"], ["맨얼굴로 그냥 등교하기","oops"], ["학교 안 가고 집에서 놀기","oops"]],
+      good: ["마스크가 콧물 방울을 막았어요","가족도 안심했어요","친구들에게 안 옮겼어요","교실이 깨끗해요"],
+      bad:  ["콧물 방울이 손에 묻었어요","가족 손잡이에도 묻었어요","우리 반 2명이 콧물이 나요","학교에 감기가 돌아요"],
+      why: "열이 없고 콧물만 조금이면 마스크를 쓰고 등교할 수 있어요." },
+    { place: "road", face: "happy", text: "찬 바람이 쌩쌩 불어요", route: "튼튼",
+      choices: [["겉옷 단추를 잠그고 따뜻하게 가기","warm","정답"], ["덥다고 겉옷 벗고 뛰기","oops"], ["찬 아이스크림 먹으며 가기","oops"]],
+      good: ["몸이 따뜻해요","짝꿍도 단추를 잠가요","우리 반이 튼튼해요","학교가 건강해요"],
+      bad:  ["몸이 으슬으슬해요","짝꿍도 덜덜 떨어요","감기에 약해졌어요","보건실이 붐벼요"],
+      why: "몸을 따뜻하게 하면 감기를 이겨 내는 힘이 커져요." },
+    { place: "class", face: "worried", text: "갑자기 재채기가 나와요", route: "비말",
+      choices: [["옷소매로 입과 코 가리기","cough","정답"], ["손바닥으로 가리고 친구 손잡기","cough"], ["그냥 앞을 보고 재채기하기","cough"]],
+      good: ["침방울이 소매에 막혔어요","짝꿍이 건강해요","친구들도 따라 해요","우리 반 결석 0명!"],
+      bad:  ["침방울이 앞으로 튀었어요","앞자리 친구가 콜록콜록","우리 반 4명이 감기에 걸렸어요","학예회 연습이 미뤄졌어요"],
+      why: "재채기 침방울은 멀리 튀어요. 소매로 막으면 손에도 안 묻어요." },
+    { place: "class", face: "happy", text: "코 푼 휴지를 들고 있어요", route: "접촉",
+      choices: [["휴지를 버리고 비누로 손 씻기","handwash","정답"], ["휴지를 책상 위에 두기","oops"], ["휴지를 주머니에 넣고 놀기","oops"]],
+      good: ["손이 깨끗해졌어요","짝꿍 지우개도 깨끗해요","책상에 세균이 없어요","학교가 깨끗해요"],
+      bad:  ["손에 세균이 묻었어요","짝꿍 지우개에 옮았어요","친구들 손에 퍼졌어요","감기 친구가 늘었어요"],
+      why: "코 푼 휴지와 손에는 병원체가 묻어 있어요(접촉)." },
+    { place: "break", face: "worried", text: "교실 공기가 답답해요", route: "공기",
+      choices: [["창문을 열어 환기하기","ventilate","정답"], ["춥다고 문을 꼭 닫기","oops"], ["향기 스프레이 뿌리기","oops"]],
+      good: ["시원한 바람이 들어와요","짝꿍이 숨쉬기 편해요","세균이 밖으로 나갔어요","다른 반도 따라 환기해요"],
+      bad:  ["공기가 계속 답답해요","짝꿍이 콜록콜록","세균이 교실에 맴돌아요","옆 반까지 감기가 퍼져요"],
+      why: "환기하면 공기 속 병원체가 밖으로 나가요." },
+    { place: "lunch", face: "happy", text: "밥 먹기 전이에요", route: "접촉",
+      choices: [["비누로 손가락 사이까지 꼼꼼히 씻기","handwash","정답"], ["물로만 빨리 손 씻기","handwash"], ["바지에 손 쓱 닦기","oops"]],
+      good: ["세균이 거품에 씻겨 갔어요","짝꿍도 비누로 씻어요","친구들도 줄 서서 씻어요","건강한 점심시간!"],
+      bad:  ["손에 세균이 남았어요","같이 쓴 집게에 묻었어요","친구 3명이 콜록콜록","오후 수업에 빈자리가 생겼어요"],
+      why: "실험 결과: 비누로 꼼꼼히 씻은 손에 병원체가 가장 적어요." },
+    { place: "leave", face: "happy", text: "콜록이는 친구가 같이 가재요", route: "비말",
+      choices: [["놀리지 않고 소매 기침을 알려 주기","highfive","정답"], ["콜록이라고 별명 부르며 놀리기","no","탓하기"], ["말없이 도망가기","oops"]],
+      good: ["친구가 고맙다고 웃어요","친구가 소매로 가려요","친구들도 기침 예절을 지켜요","학교에 웃음이 늘어요"],
+      bad:  ["친구 마음이 속상해요","친구가 여전히 입을 안 가려요","침방울이 퍼졌어요","감기 친구가 늘었어요"],
+      why: "누구나 아플 수 있어요. 탓하지 않고 방법을 알려 줘요." },
+    { place: "night", face: "worried", text: "몸이 으슬으슬 피곤해요", route: "튼튼",
+      choices: [["따뜻하게 씻고 일찍 자기","sleep","정답"], ["밤늦게까지 게임하기","oops"], ["얇은 옷 입고 찬물 마시기","oops"]],
+      good: ["푹 자고 힘이 났어요","가족도 일찍 자요","내일 결석 0명","건강하게 다음 날!"],
+      bad:  ["몸이 더 피곤해요","가족이 걱정해요","감기 기운이 커졌어요","내일 결석할 수도 있어요"],
+      why: "충분히 쉬면 몸이 병원체를 이겨 내는 힘이 커져요." }
+  ],
+  sickDay: [
+    { place: "sickhome", face: "sick", text: "동생이 옆에 와서 놀재요", route: "비말",
+      choices: [["마스크 쓰고 조금 떨어져 놀기","mask","정답"], ["꼭 껴안고 같이 놀기","oops"], ["같은 컵으로 주스 나눠 마시기","oops"]],
+      good: ["마스크가 콧물 방울을 막아요","동생이 건강해요","가족 모두 안전해요","옮기지 않았어요!"],
+      bad:  ["콧물 방울이 동생에게","동생도 콜록콜록","온 가족이 감기에","동생도 결석해요"],
+      why: "아플 때 마스크를 쓰면 가족에게 옮기지 않아요." },
+    { place: "sickhome", face: "sick", text: "기침이 나와요", route: "비말",
+      choices: [["옷소매로 입과 코 가리기","cough","정답"], ["가족 쪽으로 그냥 기침하기","cough"], ["손으로 가리고 리모컨 만지기","cough"]],
+      good: ["침방울이 소매에 막혔어요","가족이 건강해요","집이 깨끗해요","옮기지 않았어요!"],
+      bad:  ["침방울이 퍼졌어요","가족이 콜록콜록","리모컨에 세균이 묻었어요","가족도 아파요"],
+      why: "기침 예절은 아플 때 더 중요해요." }
+  ]
+},
+/* ---------------------------------------------------------------- 2. 독감 */
+{
+  key: "flu", name: "독감", germ: "flu", spread: 3, time: [19, 11],
+  routes: "비말", symptom: "높은 열, 온몸이 아픔",
+  prevent: ["예방 접종 하기", "유행할 때 마스크 쓰기", "기침 예절 지키기"],
+  intro: { q: "독감은 독한 감기일까요?",
+           choices: [["네, 아주 센 감기예요"], ["아니요, 다른 병원체가 일으키는 다른 병이에요","정답"]],
+           why: "독감은 감기와 다른 병원체가 일으키는 다른 병이에요. 열이 높고 온몸이 아파요." },
+  situations: [
+    { place: "home", face: "sick", text: "열이 높고 온몸이 쑤셔요", route: "비말", stayHome: true,
+      choices: [["어른께 말하고 집에서 쉬며 병원 가기","help","정답"], ["해열제 먹고 몰래 등교하기","fever","아픈데등교"], ["참고 학교 가서 엎드려 있기","fever","아픈데등교"]],
+      good: ["푹 쉬며 병원에 다녀왔어요","가족이 따뜻하게 돌봐요","친구들에게 안 옮겼어요","학교에 독감이 안 퍼져요"],
+      bad:  ["열이 더 올랐어요","짝꿍에게 병원체가 옮아요","우리 반 5명이 열이 나요","학교 행사가 미뤄졌어요"],
+      why: "독감은 비말로 잘 옮아요. 아플 때 쉬면 나도 빨리 낫고 친구도 지켜요." },
+    { place: "road", face: "happy", text: "독감 예방 접종 안내를 봤어요", route: "튼튼",
+      choices: [["부모님께 말해 예방 접종 하기","vaccine","정답"], ["주사가 무서워 모른 척하기","oops"], ["비타민만 먹으면 된다고 하기","oops"]],
+      good: ["팔에 반창고, 몸에 방패!","가족도 함께 접종해요","우리 반 독감이 줄어요","학교가 튼튼해요"],
+      bad:  ["몸에 방패가 없어요","독감 친구 옆에서 위험해요","우리 반이 독감에 약해요","학교에 독감이 돌아요"],
+      why: "예방 접종을 하면 몸이 병원체와 싸울 준비를 해요." },
+    { place: "class", face: "happy", text: "독감이 유행한대요", route: "비말",
+      choices: [["코까지 덮게 마스크 쓰기","mask","정답"], ["마스크를 턱에 걸치기","mask"], ["답답해서 마스크 벗기","oops"]],
+      good: ["침방울이 마스크에 튕겨요","짝꿍도 안전해요","우리 반 감염 0명","학교가 지켜졌어요"],
+      bad:  ["코로 침방울이 들어와요","짝꿍이 열이 나요","3명이 결석했어요","학교에 독감이 퍼져요"],
+      why: "마스크는 코와 입을 모두 덮어야 비말을 막아요." },
+    { place: "class", face: "worried", text: "친구가 입을 안 가리고 기침해요", route: "비말",
+      choices: [["소매로 가리자고 다정하게 말하기","help","정답"], ["더럽다고 소리치기","no","탓하기"], ["못 본 척 가만히 있기","oops"]],
+      good: ["친구가 소매로 가려요","짝꿍이 고마워해요","기침 예절이 퍼져요","우리 반 결석 0명!"],
+      bad:  ["침방울이 계속 튀어요","짝꿍이 콜록콜록","우리 반 4명이 열이 나요","학예회 연습이 미뤄졌어요"],
+      why: "기침 예절은 서로 다정하게 알려 주며 함께 지켜요." },
+    { place: "gym", face: "happy", text: "땀 흘리고 나니 추워요", route: "튼튼",
+      choices: [["땀 닦고 겉옷 입기","warm","정답"], ["젖은 옷 그대로 찬 바람 쐬기","oops"], ["반팔로 밖에 나가 놀기","oops"]],
+      good: ["몸이 따뜻해요","짝꿍도 겉옷을 입어요","우리 반이 튼튼해요","운동장이 건강해요"],
+      bad:  ["몸이 으슬으슬해요","짝꿍도 덜덜 떨어요","병에 약해졌어요","보건실이 붐벼요"],
+      why: "규칙적인 운동 뒤 몸을 따뜻하게 하면 튼튼해져요." },
+    { place: "lunch", face: "happy", text: "친구가 물병을 같이 마시재요", route: "침",
+      choices: [["내 물병으로 따로 마시기","own","정답"], ["한 모금만 같이 마시기","oops"], ["물병 입구를 소매로 닦고 마시기","oops"]],
+      good: ["내 물병으로 깔끔하게!","친구도 자기 컵을 써요","침으로 옮는 일이 없어요","급식실이 깨끗해요"],
+      bad:  ["친구 침이 입에 닿았어요","둘 다 목이 아파요","같이 마신 친구 3명이 콜록","학교에 독감이 퍼져요"],
+      why: "침에 있는 병원체는 컵을 같이 쓰면 옮아요." },
+    { place: "leave", face: "happy", text: "독감 걸린 친구가 결석했어요", route: "",
+      choices: [["탓하지 않고 응원 쪽지 쓰기","cheer","정답"], ["그 친구 때문에 다 아프다고 말하기","no","탓하기"], ["나으면 같이 안 논다고 하기","no","탓하기"]],
+      good: ["따뜻한 쪽지를 썼어요","친구가 힘을 내요","우리 반이 사이좋아요","학교가 따뜻해요"],
+      bad:  ["친구 마음이 다쳐요","친구가 학교 오기 싫어해요","반 분위기가 차가워요","서로 탓하는 학교가 돼요"],
+      why: "누구나 걸릴 수 있어요. 아픈 친구는 탓하지 말고 응원해요." },
+    { place: "night", face: "worried", text: "가족이 독감에 걸렸어요", route: "공기",
+      choices: [["수건 따로 쓰고 창문 열어 환기하기","ventilate","정답"], ["가족 수건 같이 쓰기","towel"], ["춥다고 창문 꼭 닫기","oops"]],
+      good: ["집 공기가 상쾌해요","가족이 푹 쉬어요","다른 가족은 안 옮았어요","내일도 건강하게 등교!"],
+      bad:  ["수건에 병원체가 묻었어요","나도 열이 나요","동생까지 콜록콜록","내일 결석해야 해요"],
+      why: "환기와 수건 따로 쓰기로 집에서도 옮는 것을 막아요." }
+  ],
+  sickDay: [
+    { place: "sickhome", face: "sick", text: "동생이 옆에 와서 놀재요", route: "비말",
+      choices: [["마스크 쓰고 조금 떨어져 놀기","mask","정답"], ["꼭 껴안고 같이 놀기","oops"], ["같은 숟가락으로 죽 나눠 먹기","oops"]],
+      good: ["마스크가 침방울을 막아요","동생이 건강해요","가족 모두 안전해요","옮기지 않았어요!"],
+      bad:  ["침방울이 동생에게","동생도 열이 나요","온 가족이 독감에","동생도 결석해요"],
+      why: "아플 때 마스크를 쓰면 가족에게 옮기지 않아요." },
+    { place: "sickhome", face: "sick", text: "기침이 나와요", route: "비말",
+      choices: [["옷소매로 입과 코 가리기","cough","정답"], ["가족 쪽으로 그냥 기침하기","cough"], ["손으로 가리고 문손잡이 잡기","cough"]],
+      good: ["침방울이 소매에 막혔어요","가족이 건강해요","집이 깨끗해요","옮기지 않았어요!"],
+      bad:  ["침방울이 퍼졌어요","가족이 콜록콜록","문손잡이에 세균이 묻었어요","가족도 열이 나요"],
+      why: "기침 예절은 아플 때 더 중요해요." }
+  ]
+},
+/* ---------------------------------------------------------------- 3. 눈병 */
+{
+  key: "eye", name: "유행성 각결막염(눈병)", germ: "eye", spread: 2, time: [18, 11],
+  routes: "접촉", symptom: "눈이 빨개지고 가려움",
+  prevent: ["손으로 눈 비비지 않기", "수건 따로 쓰기", "손 자주 씻기"],
+  intro: null,
+  situations: [
+    { place: "home", face: "sick", text: "눈이 빨갛고 가려워요", route: "접촉", stayHome: true,
+      choices: [["어른께 말하고 쉬며 안과 가기","help","정답"], ["눈 비비며 그냥 등교하기","rubEye","아픈데등교"], ["친구 안약 빌려 넣고 등교하기","oops","아픈데등교"]],
+      good: ["안과에서 약을 받았어요","가족과 수건을 따로 써요","친구들 눈이 안전해요","학교에 눈병이 안 퍼져요"],
+      bad:  ["눈이 더 빨개졌어요","짝꿍 눈도 가려워요","우리 반 4명이 눈병","학교에 눈병이 돌아요"],
+      why: "눈병은 손과 물건을 통해(접촉) 옮아요. 아프면 쉬어요." },
+    { place: "road", face: "worried", text: "바람에 눈이 간질간질해요", route: "접촉",
+      choices: [["손으로 비비지 않고 눈 깜빡이기","rubEye","정답"], ["손등으로 살살 비비기","rubEye"], ["친구 손수건 빌려 닦기","towel"]],
+      good: ["눈이 깨끗해요","짝꿍 손수건도 깨끗해요","눈병 걱정 끝!","건강한 등굣길"],
+      bad:  ["손의 세균이 눈으로 쏙","짝꿍 손수건에도 묻었어요","만진 물건에 세균이 묻어요","반에 눈병이 퍼져요"],
+      why: "씻지 않은 손으로 눈을 만지면 병원체가 들어가요." },
+    { place: "class", face: "worried", text: "짝꿍 눈이 빨개요", route: "접촉",
+      choices: [["짝꿍과 보건실에 가자고 하기","help","정답"], ["눈 괴물이라고 놀리기","no","탓하기"], ["짝꿍 눈을 손으로 만져 보기","rubEye"]],
+      good: ["짝꿍이 보건실에 갔어요","짝꿍이 고마워해요","친구들 눈이 안전해요","눈병 결석이 줄어요"],
+      bad:  ["내 손에 세균이 묻었어요","짝꿍 마음이 속상해요","우리 반 3명이 눈병","학교에 눈병이 돌아요"],
+      why: "아픈 친구는 놀리지 않고 도와줘요. 눈은 만지지 않아요." },
+    { place: "break", face: "happy", text: "친구가 수건을 빌려 달래요", route: "접촉",
+      choices: [["수건은 따로 쓰자고 말하기","own","정답"], ["내 수건 같이 쓰기","towel"], ["수건 대신 내 옷으로 닦아 주기","oops"]],
+      good: ["수건이 깨끗해요","친구도 자기 수건을 챙겨요","수건 따로 쓰기가 퍼져요","눈병 0명!"],
+      bad:  ["수건에 세균이 옮았어요","친구 눈이 가려워요","같이 쓴 친구들이 눈병","학교 수돗가가 붐벼요"],
+      why: "수건을 같이 쓰면 눈병 병원체가 옮아요(접촉)." },
+    { place: "gym", face: "worried", text: "공놀이 뒤에 눈이 가려워요", route: "접촉",
+      choices: [["먼저 비누로 손 씻기","handwash","정답"], ["공 만진 손으로 눈 비비기","rubEye"], ["물로만 손끝 헹구기","handwash"]],
+      good: ["손이 깨끗해졌어요","짝꿍도 손 씻어요","공놀이도 안전해요","건강한 체육 시간"],
+      bad:  ["세균이 눈으로 들어갔어요","짝꿍도 눈을 비벼요","공에 세균이 퍼져요","우리 반에 눈병이 돌아요"],
+      why: "여럿이 만진 공에는 병원체가 묻어 있어요." },
+    { place: "lunch", face: "happy", text: "눈 만진 손으로 반찬을 집으려 해요", route: "접촉",
+      choices: [["손 씻고 와서 먹기","handwash","정답"], ["손가락으로 반찬 집기","oops"], ["휴지로 손만 닦고 먹기","oops"]],
+      good: ["깨끗한 손으로 먹어요","짝꿍도 손 씻고 와요","급식이 안전해요","학교가 건강해요"],
+      bad:  ["손의 세균이 반찬에","짝꿍 숟가락에도 묻어요","친구 3명이 아파요","오후 수업에 빈자리"],
+      why: "밥 먹기 전에는 꼭 비누로 손을 씻어요." },
+    { place: "leave", face: "happy", text: "친구가 안약을 같이 쓰재요", route: "접촉",
+      choices: [["안약은 따로 쓴다고 말하기","own","정답"], ["한 방울만 빌려 넣기","oops"], ["안약 입구를 손으로 닦고 쓰기","oops"]],
+      good: ["내 눈이 안전해요","친구도 고개를 끄덕여요","친구들도 따로 써요","눈병이 줄어요"],
+      bad:  ["안약 입구에 세균이 묻어요","두 사람 모두 눈이 빨개요","우리 반에 눈병이 돌아요","학교 결석이 늘어요"],
+      why: "눈에 닿는 물건은 따로 써야 해요." },
+    { place: "night", face: "happy", text: "세수하고 얼굴을 닦아요", route: "접촉",
+      choices: [["내 수건으로 닦기","towel","정답"], ["가족 수건 아무거나 쓰기","towel"], ["아빠가 쓴 젖은 수건 쓰기","towel"]],
+      good: ["깨끗하게 닦았어요","가족도 각자 수건을 써요","집에 눈병이 없어요","내일도 건강하게!"],
+      bad:  ["수건의 세균이 눈으로","가족도 눈이 가려워요","온 가족이 안과에","내일 결석해야 해요"],
+      why: "얼굴에 닿는 수건은 한 사람이 하나씩 써요." }
+  ],
+  sickDay: [
+    { place: "sickhome", face: "sick", text: "눈이 자꾸 가려워요", route: "접촉",
+      choices: [["손 대지 않고 내 안약 넣기","rubEye","정답"], ["손으로 박박 비비기","rubEye"], ["동생 손수건으로 닦기","towel"]],
+      good: ["눈이 덜 가려워요","동생 손수건이 깨끗해요","가족 눈이 안전해요","옮기지 않았어요!"],
+      bad:  ["눈이 더 빨개졌어요","동생 손수건에 묻었어요","동생 눈도 가려워요","가족도 안과에"],
+      why: "아픈 눈을 만진 손으로 물건을 만지면 옮아요." },
+    { place: "sickhome", face: "sick", text: "동생이 내 베개를 쓰재요", route: "접촉",
+      choices: [["베개는 따로 쓰자고 하기","own","정답"], ["같이 베고 눕기","oops"], ["베개를 바꿔 쓰기","oops"]],
+      good: ["베개를 따로 써요","동생이 건강해요","가족 모두 안전해요","옮기지 않았어요!"],
+      bad:  ["베개에 세균이 묻었어요","동생 눈이 빨개요","가족도 눈병","동생도 결석해요"],
+      why: "얼굴에 닿는 물건은 따로 써요." }
+  ]
+},
+/* ---------------------------------------------------------------- 4. 수족구병 */
+{
+  key: "hfmd", name: "수족구병", germ: "hfmd", spread: 3, time: [17, 10],
+  routes: "침, 비말, 접촉", symptom: "손·발·입안에 물집, 열",
+  prevent: ["비누로 손 씻기", "장난감 같이 쓴 뒤 손 씻기", "아프면 쉬기"],
+  intro: null,
+  situations: [
+    { place: "home", face: "sick", text: "입안에 물집이 생기고 열이 나요", route: "침", stayHome: true,
+      choices: [["집에서 쉬며 병원 가기","sleep","정답"], ["물집은 작으니 등교하기","fever","아픈데등교"], ["마스크만 쓰고 등교하기","mask","아픈데등교"]],
+      good: ["푹 쉬며 나아요","가족과 컵을 따로 써요","친구들이 안전해요","학교에 수족구병이 안 퍼져요"],
+      bad:  ["열이 더 나요","짝꿍 입안에도 물집이","우리 반 4명이 결석","학교에 수족구병이 퍼져요"],
+      why: "수족구병은 침·비말·접촉으로 옮아요. 물집과 열이 나면 쉬어요." },
+    { place: "road", face: "happy", text: "친구가 먹던 사탕을 줘요", route: "침",
+      choices: [["고맙지만 사양하기","no","정답"], ["한 입 받아먹기","oops"], ["반 잘라서 나눠 먹기","oops"]],
+      good: ["고맙다고 말했어요","친구도 웃어요","침으로 옮는 일이 없어요","건강한 아침"],
+      bad:  ["친구 침이 입에 들어왔어요","나도 목이 따끔","친구들 사이에 퍼져요","학교에 수족구병이 돌아요"],
+      why: "먹던 음식에는 침이 묻어 있어 병원체가 옮을 수 있어요." },
+    { place: "class", face: "happy", text: "블록 장난감을 같이 썼어요", route: "접촉",
+      choices: [["놀고 나서 비누로 손 씻기","handwash","정답"], ["손을 옷에 닦고 간식 먹기","oops"], ["물로만 살짝 헹구기","handwash"]],
+      good: ["손이 깨끗해졌어요","짝꿍도 손을 씻어요","장난감 놀이가 안전해요","학교가 건강해요"],
+      bad:  ["손에 세균이 남았어요","짝꿍 간식에 옮았어요","친구 3명 손에 물집","학교에 수족구병이 돌아요"],
+      why: "같이 쓴 장난감에는 병원체가 묻어 있어요. 놀고 나면 손을 씻어요." },
+    { place: "class", face: "happy", text: "입에 물었던 연필을 빌려줘요", route: "침",
+      choices: [["고맙지만 내 연필 쓰기","own","정답"], ["그냥 받아서 쓰기","oops"], ["나도 입에 물고 쓰기","oops"]],
+      good: ["내 연필로 깔끔하게","짝꿍도 자기 연필을 써요","침으로 옮는 일이 없어요","교실이 깨끗해요"],
+      bad:  ["연필의 침이 손에","짝꿍도 연필을 물어요","친구들에게 퍼져요","결석하는 친구가 생겨요"],
+      why: "입에 닿은 물건에는 침이 묻어 있어요." },
+    { place: "gym", face: "worried", text: "재채기가 나오려 해요", route: "비말",
+      choices: [["옷소매로 가리기","cough","정답"], ["친구 쪽으로 재채기하기","cough"], ["손바닥으로 막고 친구 손잡기","cough"]],
+      good: ["침방울이 소매에 막혔어요","짝꿍이 건강해요","친구들도 따라 해요","우리 반 결석 0명!"],
+      bad:  ["침방울이 퍼졌어요","짝꿍이 콜록콜록","우리 반 3명이 열이 나요","체육 대회가 미뤄졌어요"],
+      why: "재채기는 옷소매로 가려 침방울이 퍼지지 않게 해요." },
+    { place: "lunch", face: "happy", text: "떡볶이를 한 그릇에 같이 먹재요", route: "침",
+      choices: [["개인 접시에 덜어 먹기","plate","정답"], ["한 그릇에서 같이 떠먹기","oops"], ["내 숟가락으로 친구 것 맛보기","oops"]],
+      good: ["내 접시에 덜었어요","짝꿍도 접시를 써요","친구들도 덜어 먹어요","급식실이 건강해요"],
+      bad:  ["숟가락의 침이 섞였어요","짝꿍 입에 물집이","친구 4명이 결석","학교에 수족구병이 퍼져요"],
+      why: "한 그릇에서 같이 떠먹으면 침이 섞여 병원체가 옮아요." },
+    { place: "leave", face: "happy", text: "손에 물집 난 친구가 있어요", route: "",
+      choices: [["놀리지 않고 빨리 나으라고 응원하기","cheer","정답"], ["물집 괴물이라고 놀리기","no","탓하기"], ["친구 손 물집을 만져 보기","itch"]],
+      good: ["친구가 힘을 내요","친구가 병원에 가요","우리 반이 따뜻해요","학교에 웃음이 늘어요"],
+      bad:  ["친구 마음이 다쳐요","손에 세균이 묻었어요","우리 반에 퍼졌어요","결석하는 친구가 늘어요"],
+      why: "누구나 걸릴 수 있어요. 아픈 친구는 탓하지 말고 응원해요." },
+    { place: "night", face: "happy", text: "동생 장난감을 정리했어요", route: "접촉",
+      choices: [["정리한 뒤 비누로 손 씻기","handwash","정답"], ["바로 간식 집어 먹기","oops"], ["물티슈로 손끝만 닦기","handwash"]],
+      good: ["손이 깨끗해요","동생도 손 씻어요","집이 깨끗해요","내일도 건강하게!"],
+      bad:  ["손에 세균이 남았어요","동생 간식에도 묻어요","동생 입에 물집이","가족 모두 병원에"],
+      why: "장난감을 만진 뒤에는 비누로 손을 씻어요." }
+  ],
+  sickDay: [
+    { place: "sickhome", face: "sick", text: "동생이 내 컵으로 마시재요", route: "침",
+      choices: [["컵은 따로 쓰자고 하기","own","정답"], ["같이 나눠 마시기","oops"], ["내가 먼저 마시고 주기","oops"]],
+      good: ["컵을 따로 써요","동생이 건강해요","가족 모두 안전해요","옮기지 않았어요!"],
+      bad:  ["컵에 침이 묻었어요","동생 입에 물집이","가족도 열이 나요","동생도 결석해요"],
+      why: "아플 때는 컵·수저를 따로 써요." },
+    { place: "sickhome", face: "sick", text: "화장실에 다녀왔어요", route: "접촉",
+      choices: [["비누로 꼼꼼히 손 씻기","handwash","정답"], ["물로만 빨리 헹구기","handwash"], ["그냥 나와서 리모컨 잡기","oops"]],
+      good: ["손이 깨끗해졌어요","가족이 건강해요","집이 깨끗해요","옮기지 않았어요!"],
+      bad:  ["손에 병원체가 남았어요","리모컨에 묻었어요","동생 손에 옮았어요","동생도 아파요"],
+      why: "아플 때 손 씻기를 잘하면 가족에게 옮기지 않아요." }
+  ]
+},
+/* ---------------------------------------------------------------- 5. 무좀 */
+{
+  key: "foot", name: "무좀", germ: "foot", spread: 1, time: [16, 9],
+  routes: "접촉", symptom: "발가락 사이가 가려움",
+  prevent: ["발을 씻고 잘 말리기", "슬리퍼·수건 같이 쓰지 않기", "양말 자주 갈아 신기"],
+  intro: null,
+  situations: [
+    { place: "home", face: "worried", text: "발가락 사이만 가려워요", route: "접촉",
+      choices: [["어른께 말해 약 바르고 등교하기","itch","정답"], ["학교 쉬고 하루 종일 눕기","oops"], ["가족 슬리퍼 신고 긁기","itch"]],
+      good: ["약 바르고 개운해요","가족 발이 안전해요","친구들에게 안 옮겨요","건강하게 등교!"],
+      bad:  ["계속 가려워요","가족 슬리퍼에 옮아요","가족 발도 가려워요","무좀이 오래가요"],
+      why: "무좀은 학교를 쉬지 않아도 돼요. 약 바르고 물건을 따로 쓰면 돼요." },
+    { place: "road", face: "worried", text: "비가 와서 양말이 젖었어요", route: "접촉",
+      choices: [["학교에서 마른 양말로 갈아 신기","socks","정답"], ["젖은 양말 그대로 하루 보내기","oops"], ["친구 양말 빌려 신기","oops"]],
+      good: ["발이 뽀송해요","짝꿍 양말도 깨끗해요","곰팡이가 못 자라요","건강한 하루"],
+      bad:  ["발이 축축해요","짝꿍 양말에 옮아요","곰팡이가 자라요","무좀이 퍼져요"],
+      why: "무좀 곰팡이는 축축한 곳을 좋아해요." },
+    { place: "class", face: "happy", text: "친구가 실내화를 바꿔 신재요", route: "접촉",
+      choices: [["내 실내화만 신기","own","정답"], ["재미로 바꿔 신기","oops"], ["맨발로 교실 다니기","oops"]],
+      good: ["내 실내화가 편해요","친구도 자기 것을 신어요","신발장이 깨끗해요","무좀 0명!"],
+      bad:  ["실내화에 곰팡이가","친구 발도 가려워요","우리 반 3명이 긁적긁적","무좀이 퍼져요"],
+      why: "신발과 슬리퍼를 같이 신으면 무좀이 옮아요." },
+    { place: "gym", face: "worried", text: "땀 때문에 발이 축축해요", route: "접촉",
+      choices: [["발 말리고 양말 갈아 신기","dryFeet","정답"], ["축축한 채로 계속 놀기","oops"], ["친구 수건으로 발 닦기","towel"]],
+      good: ["발이 뽀송해졌어요","친구 수건도 깨끗해요","곰팡이가 못 자라요","건강한 체육 시간"],
+      bad:  ["발이 계속 축축해요","친구 수건에 옮았어요","곰팡이가 자라요","무좀이 퍼져요"],
+      why: "발을 잘 말리면 곰팡이가 자라지 못해요." },
+    { place: "lunch", face: "happy", text: "발을 긁은 손으로 밥 먹으려 해요", route: "접촉",
+      choices: [["비누로 손 씻고 먹기","handwash","정답"], ["그냥 숟가락 들기","oops"], ["물로만 손 헹구기","handwash"]],
+      good: ["깨끗한 손으로 먹어요","짝꿍도 손 씻어요","급식이 안전해요","학교가 건강해요"],
+      bad:  ["손에 곰팡이가 묻었어요","짝꿍 숟가락에 묻어요","친구들 손에 퍼져요","학교가 걱정돼요"],
+      why: "몸을 긁은 손은 비누로 씻고 밥을 먹어요." },
+    { place: "leave", face: "happy", text: "친구가 발 냄새로 놀림받아요", route: "",
+      choices: [["놀리지 않고 같이 하교하기","highfive","정답"], ["같이 코 막고 놀리기","no","탓하기"], ["그 친구 피해서 먼저 가기","no","탓하기"]],
+      good: ["친구가 웃어요","친구가 발 관리를 해요","우리 반이 따뜻해요","학교에 웃음이 늘어요"],
+      bad:  ["친구 마음이 다쳐요","친구가 숨기만 해요","반 분위기가 차가워요","서로 놀리는 학교가 돼요"],
+      why: "누구나 걸릴 수 있어요. 놀리지 말고 응원해요." },
+    { place: "night", face: "happy", text: "발을 씻었어요", route: "접촉",
+      choices: [["발가락 사이까지 잘 말리기","dryFeet","정답"], ["젖은 발로 양말 신기","oops"], ["발등만 대충 닦기","oops"]],
+      good: ["발가락 사이까지 뽀송","가족도 따라 해요","곰팡이가 못 자라요","내일도 건강하게!"],
+      bad:  ["발가락 사이가 축축","가족 발매트에 옮아요","곰팡이가 자라요","무좀이 오래가요"],
+      why: "발을 씻은 뒤 발가락 사이까지 잘 말려요." },
+    { place: "night", face: "happy", text: "가족 슬리퍼가 현관에 있어요", route: "접촉",
+      choices: [["내 슬리퍼만 신기","own","정답"], ["아빠 슬리퍼 신기","oops"], ["형 수건으로 발 닦기","towel"]],
+      good: ["내 슬리퍼로 편하게","가족도 자기 것을 써요","집이 깨끗해요","가족 모두 건강!"],
+      bad:  ["슬리퍼에 곰팡이가","아빠 발도 가려워요","가족에게 퍼져요","무좀 가족이 돼요"],
+      why: "슬리퍼와 수건은 같이 쓰지 않아요." }
+  ],
+  sickDay: [
+    { place: "sickhome", face: "worried", text: "발가락이 가려워요", route: "접촉",
+      choices: [["발 씻고 말린 뒤 약 바르기","dryFeet","정답"], ["손으로 박박 긁기","itch"], ["젖은 채로 양말 신기","oops"]],
+      good: ["가려움이 줄었어요","가족 발이 안전해요","집이 깨끗해요","옮기지 않았어요!"],
+      bad:  ["손에 곰팡이가 묻었어요","가족 수건에 옮아요","가족 발도 가려워요","무좀이 오래가요"],
+      why: "씻고 말리고 약 바르기가 빨리 낫는 방법이에요." },
+    { place: "sickhome", face: "worried", text: "가족이 슬리퍼를 바꿔 신재요", route: "접촉",
+      choices: [["내 슬리퍼만 신기","own","정답"], ["바꿔 신기","oops"], ["맨발로 다니기","oops"]],
+      good: ["슬리퍼를 따로 써요","가족이 건강해요","집이 깨끗해요","옮기지 않았어요!"],
+      bad:  ["슬리퍼에 곰팡이가","가족 발도 가려워요","무좀이 퍼져요","온 가족이 약을 발라요"],
+      why: "무좀이 있을 때는 슬리퍼·수건을 꼭 따로 써요." }
+  ]
+},
+/* ---------------------------------------------------------------- 6. 식중독 */
+{
+  key: "food", name: "식중독", germ: "food", spread: 2, time: [15, 7],
+  routes: "물, 음식", symptom: "배 아픔, 설사",
+  prevent: ["끓인 물 마시기", "밥 먹기 전 손 씻기", "오래된 음식 먹지 않기"],
+  intro: null,
+  situations: [
+    { place: "home", face: "sick", text: "배가 아프고 설사를 해요", route: "음식", stayHome: true,
+      choices: [["어른께 말하고 쉬며 병원 가기","help","정답"], ["참고 학교 가기","stomach","아픈데등교"], ["찬 음료로 배 달래고 등교","stomach","아픈데등교"]],
+      good: ["푹 쉬며 나아요","가족과 수저를 따로 써요","친구들이 안전해요","학교가 건강해요"],
+      bad:  ["배가 더 아파요","화장실 손잡이에 병원체가","친구 3명이 배가 아파요","결석하는 친구가 늘어요"],
+      why: "배가 아프고 설사를 하면 쉬면서 병원에 가요." },
+    { place: "home", face: "happy", text: "어제 밖에 둔 김밥이 있어요", route: "음식",
+      choices: [["먹지 않고 어른께 말하기","no","정답"], ["냄새만 맡고 먹기","stomach"], ["살짝 데워서 먹기","stomach"]],
+      good: ["배가 편안해요","가족도 안전해요","건강하게 등교해요","배탈 결석 0명"],
+      bad:  ["배가 꾸르륵","가족도 배가 아파요","학교에 못 가요","오늘 수업을 놓쳐요"],
+      why: "밖에 오래 둔 음식에는 병원체가 늘어나요." },
+    { place: "road", face: "happy", text: "목이 마른데 약수터가 있어요", route: "물",
+      choices: [["집에서 가져온 끓인 물 마시기","bottle","정답"], ["약수터 물 바로 마시기","stomach"], ["웅덩이 물로 입 헹구기","stomach"]],
+      good: ["시원하고 안전해요","짝꿍도 물병을 챙겨요","배탈 걱정 없어요","건강한 등굣길"],
+      bad:  ["배가 살살 아파요","짝꿍도 같이 마셨어요","두 사람 모두 배탈","학교 결석이 늘어요"],
+      why: "깨끗한지 모르는 물은 끓여서 마셔요." },
+    { place: "class", face: "happy", text: "화장실에 다녀왔어요", route: "접촉",
+      choices: [["비누로 꼼꼼히 손 씻기","handwash","정답"], ["물로만 빨리 씻기","handwash"], ["손 안 씻고 간식 먹기","oops"]],
+      good: ["손이 깨끗해졌어요","짝꿍도 손을 씻어요","간식이 안전해요","학교가 건강해요"],
+      bad:  ["손에 병원체가 남았어요","짝꿍 간식에 묻었어요","친구 3명이 배탈","오후 수업 빈자리"],
+      why: "화장실을 다녀오면 비누로 손을 씻어요." },
+    { place: "gym", face: "happy", text: "수돗가 물이 깨끗한지 몰라요", route: "물",
+      choices: [["정수기 물이나 끓인 물 마시기","bottle","정답"], ["수돗가 물 벌컥벌컥 마시기","stomach"], ["친구 물병 나눠 마시기","oops"]],
+      good: ["안전하게 마셨어요","짝꿍도 정수기로 가요","배탈 0명","건강한 체육 시간"],
+      bad:  ["배가 아파요","짝꿍도 따라 마셨어요","친구들이 배탈","체육 대회가 미뤄져요"],
+      why: "마시는 물은 끓인 물이나 깨끗한 정수기 물로 마셔요." },
+    { place: "lunch", face: "happy", text: "급식 줄을 서기 전이에요", route: "접촉",
+      choices: [["비누로 꼼꼼히 손 씻기","handwash","정답"], ["물로만 씻기","handwash"], ["비누 묻혀 대충 헹구기","handwash"]],
+      good: ["세균이 거품에 씻겨 갔어요","짝꿍도 꼼꼼히 씻어요","친구들도 줄 서서 씻어요","배탈 0명 급식실!"],
+      bad:  ["손에 병원체가 남았어요","짝꿍 숟가락에 묻었어요","친구 4명이 배탈","오후 수업에 빈자리"],
+      why: "실험 결과: 물로만·대충 씻은 손보다 비누로 꼼꼼히 씻은 손에 병원체가 훨씬 적어요." },
+    { place: "leave", face: "happy", text: "날짜 지난 과자를 줘요", route: "음식",
+      choices: [["날짜를 보고 먹지 않기","no","정답"], ["아까우니까 먹기","stomach"], ["반만 먹어 보기","stomach"]],
+      good: ["배가 편안해요","친구도 날짜를 봐요","배탈 걱정 없어요","건강한 하굣길"],
+      bad:  ["배가 꾸르륵","친구도 먹었어요","두 사람 모두 배탈","내일 결석할 수도 있어요"],
+      why: "날짜가 지난 음식은 먹지 않아요." },
+    { place: "night", face: "happy", text: "냉장고에 오래된 우유가 있어요", route: "음식",
+      choices: [["어른께 말하고 새 우유 마시기","bottle","정답"], ["냄새 괜찮으면 마시기","stomach"], ["동생에게 먼저 주기","oops"]],
+      good: ["새 우유로 든든해요","가족도 안전해요","집에 배탈이 없어요","내일도 건강하게!"],
+      bad:  ["배가 아파요","동생도 배탈","가족이 병원에","내일 결석해야 해요"],
+      why: "오래된 음식은 먹지 않고 어른께 알려요." }
+  ],
+  sickDay: [
+    { place: "sickhome", face: "sick", text: "화장실을 다녀왔어요", route: "접촉",
+      choices: [["비누로 꼼꼼히 손 씻기","handwash","정답"], ["물로만 빨리 헹구기","handwash"], ["그냥 나와서 간식 집기","oops"]],
+      good: ["손이 깨끗해졌어요","가족이 건강해요","집이 깨끗해요","옮기지 않았어요!"],
+      bad:  ["손에 병원체가 남았어요","간식에 묻었어요","동생도 배가 아파요","가족이 병원에"],
+      why: "설사할 때는 화장실 뒤 손 씻기가 가장 중요해요." },
+    { place: "sickhome", face: "sick", text: "엄마가 반찬을 덜어 줘요", route: "음식",
+      choices: [["내 접시와 수저 따로 쓰기","plate","정답"], ["가족과 한 그릇에 먹기","oops"], ["동생 숟가락 같이 쓰기","oops"]],
+      good: ["내 접시에 덜었어요","가족이 건강해요","집이 깨끗해요","옮기지 않았어요!"],
+      bad:  ["숟가락이 섞였어요","동생도 배탈","가족이 아파요","가족도 결석해요"],
+      why: "아플 때는 그릇과 수저를 따로 써요." }
+  ]
+},
+/* ---------------------------------------------------------------- 7. 파상풍 */
+{
+  key: "tetanus", name: "파상풍", germ: "tetanus", spread: 1, time: [14, 6], solo: true,
+  routes: "녹슨 못이나 흙에 다친 상처", symptom: "근육이 굳음",
+  prevent: ["상처를 바로 씻고 어른께 알리기", "예방 접종 하기"],
+  note: "모든 감염병이 사람끼리 옮는 건 아니에요. 파상풍은 친구에게 옮지 않아요. 흙이나 녹슨 물건에 다친 상처로 들어와요.",
+  intro: null,
+  situations: [
+    { place: "home", face: "happy", text: "엄마가 예방 접종 수첩을 봐요", route: "튼튼",
+      choices: [["접종 날짜를 같이 확인하기","vaccine","정답"], ["주사 싫다고 수첩 숨기기","oops"], ["모르는 척 TV 보기","oops"]],
+      good: ["접종 날짜를 확인했어요","부모님이 병원을 예약해요","몸에 방패가 생겨요","다쳐도 걱정 덜해요"],
+      bad:  ["접종을 깜빡했어요","부모님도 몰랐어요","몸에 방패가 없어요","다치면 위험해요"],
+      why: "파상풍은 예방 접종으로 막을 수 있어요." },
+    { place: "road", face: "worried", text: "공사장 옆에 녹슨 못이 있어요", route: "상처",
+      choices: [["가까이 가지 않고 돌아가기","no","정답"], ["신기해서 주워 보기","bandage"], ["발로 툭 차 보기","bandage"]],
+      good: ["안전하게 돌아갔어요","어른께 위험하다고 알렸어요","다친 곳이 없어요","병원에 갈 일이 없어요"],
+      bad:  ["손을 콕 다쳤어요","아무도 몰라요","상처에 흙이 묻어요","병원에 가야 해요"],
+      why: "녹슨 못이나 흙에 다친 상처로 파상풍 병원체가 들어와요." },
+    { place: "class", face: "happy", text: "파상풍도 친구에게 옮을까요?", route: "",
+      choices: [["아니요, 사람끼리는 안 옮아요","think","정답"], ["네, 기침으로 옮아요","oops"], ["네, 손잡으면 옮아요","oops"]],
+      good: ["정답! 상처로 들어와요","다친 친구를 피하지 않아요","모든 감염병이 사람끼리 옮지는 않아요","바르게 알면 안 무서워요"],
+      bad:  ["앗, 사람끼리는 안 옮아요","다친 친구를 피하면 속상해요","흙·녹슨 못 상처로 들어와요","다음엔 기억해요"],
+      why: "파상풍은 사람끼리 옮지 않아요. 흙이나 녹슨 물건에 다친 상처로 들어와요." },
+    { place: "gym", face: "worried", text: "넘어져서 무릎에 흙이 묻었어요", route: "상처",
+      choices: [["바로 물로 씻고 선생님께 알리기","bandage","정답"], ["흙 묻은 채로 참고 놀기","bandage"], ["침을 발라 두기","bandage"]],
+      good: ["상처를 깨끗이 씻었어요","선생님께 알렸어요","보건실에서 반창고를 붙였어요","금방 나았어요"],
+      bad:  ["흙이 상처에 남았어요","아무도 몰라요","상처가 붉어졌어요","병원에 가야 해요"],
+      why: "흙 묻은 상처는 바로 깨끗한 물로 씻고 어른께 알려요." },
+    { place: "lunch", face: "happy", text: "다친 친구가 옆에 앉아요", route: "",
+      choices: [["피하지 않고 괜찮냐고 묻기","cheer","정답"], ["옮는다고 자리를 옮기기","no","탓하기"], ["반창고 떼 보라고 하기","oops"]],
+      good: ["친구가 웃어요","친구가 고마워해요","우리 반이 따뜻해요","파상풍은 안 옮아요!"],
+      bad:  ["친구 마음이 다쳐요","친구가 상처를 숨겨요","반 분위기가 차가워요","잘못 아는 친구가 늘어요"],
+      why: "다친 친구는 피하지 말고 걱정해 줘요. 파상풍은 사람끼리 안 옮아요." },
+    { place: "leave", face: "worried", text: "상처가 붉고 계속 아파요", route: "상처",
+      choices: [["어른께 말해 병원 가기","help","정답"], ["혼날까 봐 숨기기","oops"], ["반창고만 계속 덧붙이기","bandage"]],
+      good: ["어른께 바로 말했어요","병원에 갔어요","치료를 받았어요","빨리 나았어요"],
+      bad:  ["상처를 숨겼어요","아무도 몰라요","상처가 더 아파요","오래 병원에 다녀요"],
+      why: "상처가 붉고 아프면 숨기지 말고 어른께 말해요." },
+    { place: "night", face: "happy", text: "병원에서 접종 기록을 물어요", route: "튼튼",
+      choices: [["수첩 보여 주고 접종 확인하기","vaccine","정답"], ["기억 안 난다고 그냥 가기","oops"], ["주사가 싫어 빨리 집에 가기","oops"]],
+      good: ["접종 기록을 확인했어요","부모님이 안심해요","필요한 접종을 했어요","몸에 방패가 생겼어요!"],
+      bad:  ["접종 기록을 몰라요","부모님이 걱정해요","방패가 약해요","다치면 또 걱정돼요"],
+      why: "다쳤을 때 예방 접종을 했는지 확인하는 것이 중요해요." }
+  ],
+  sickDay: []
+}
+];
+
+/* 걸린 다음 날 '아픈 나' 모드 — 모든 병에 공통으로 먼저 나오는 상황 (그다음에 병마다 sickDay 가 이어진다) */
+const SICK_DAY_COMMON = [
+  { place: "sickhome", face: "sick", text: "아직 몸이 아파요", route: "",
+    choices: [["학교를 쉬고 집에서 푹 쉬기","sleep","정답"], ["괜찮은 척 학교 가기","fever","아픈데등교"], ["친구 집에 놀러 가기","oops"]],
+    good: ["푹 쉬어 몸이 나아져요","가족이 돌봐 줘요","친구들이 기다려 줘요","곧 건강하게 등교!"],
+    bad:  ["몸이 더 아파요","짝꿍에게 옮아요","우리 반에 퍼져요","결석하는 친구가 늘어요"],
+    why: "아플 때 쉬면 나도 빨리 낫고 다른 사람에게 옮기지 않아요." },
+  { place: "sickhome", face: "sick", text: "세수하고 수건을 써요", route: "접촉",
+    choices: [["가족과 수건 따로 쓰기","towel","정답"], ["가족 수건 같이 쓰기","towel"], ["동생 수건 빌리기","towel"]],
+    good: ["내 수건만 써요","가족이 건강해요","집이 깨끗해요","옮기지 않았어요!"],
+    bad:  ["수건에 병원체가 묻었어요","동생에게 옮아요","가족도 아파요","동생도 결석해요"],
+    why: "아플 때는 수건을 따로 써서 가족을 지켜요." }
+];
+
+/* 캐릭터 꾸미기 색 */
+const HAIR_COLORS  = ["#5b4636", "#2f2a3a", "#c98a4b", "#e8c26a", "#b46a8f", "#6f8fc9"];
+const SHIRT_COLORS = ["#9fd3f0", "#b7e4a3", "#ffe28a", "#ffb6c9", "#c9b6f2", "#ffc79a"];
+
+</script>
+<style>
+:root{
+  --bg:#fff8ec; --card:#ffffff; --ink:#3b3355; --sub:#6b6585; --line:#3b3355;
+  --sky:#bfe6fb; --mint:#c9f0c0; --yellow:#fff0a8; --pink:#ffd2df; --lav:#e3d8fb;
+  --ok:#3fa96b; --no:#e26a6a; --accent:#ff9f43; --btn:#ffffff;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){ --bg:#1f1c2e; --card:#2a2640; --ink:#f4f0ff; --sub:#c8c2e0; --btn:#35304f; }
+}
+:root[data-theme="dark"]{ --bg:#1f1c2e; --card:#2a2640; --ink:#f4f0ff; --sub:#c8c2e0; --btn:#35304f; }
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink)}
+body{font-family:"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif;font-size:22px;line-height:1.5;-webkit-tap-highlight-color:transparent}
+button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
+[hidden]{display:none!important}
+
+/* 상태 표시줄 */
+#bar{position:sticky;top:0;z-index:50;background:var(--card);border-bottom:4px solid var(--line);padding:8px 16px 0;display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px}
+.bar-items{display:flex;flex-wrap:wrap;gap:6px 18px;flex:1;font-size:20px;font-weight:700}
+.bi{white-space:nowrap;display:inline-flex;align-items:center;gap:4px}
+.gauge{display:inline-block;width:80px;height:14px;border:3px solid var(--line);border-radius:10px;overflow:hidden;background:#fff}
+.gauge i{display:block;height:100%;background:#7ed98f;transition:width .6s}
+.bar-btns{display:flex;gap:6px}
+.bb{background:var(--btn);border:3px solid var(--line);border-radius:14px;padding:4px 10px;font-size:18px;font-weight:700;min-height:44px}
+.tbar{flex-basis:100%;height:14px;margin:6px -16px 0;background:#eee6d6}
+.tbar i{display:block;height:100%;background:linear-gradient(90deg,#7ed98f,#ffd166);transition:width .1s linear}
+.tbar.danger i{background:#ff6b6b;animation:blink .5s steps(2) infinite}
+@keyframes blink{50%{opacity:.35}}
+
+#app{max-width:1180px;margin:0 auto;padding:16px}
+.card{background:var(--card);border:4px solid var(--line);border-radius:28px;padding:24px;margin:8px 0 24px}
+h1{font-size:38px;margin:0 0 12px;text-align:center}
+h2{font-size:32px;margin:0 0 16px;text-align:center}
+h3{font-size:26px;margin:24px 0 10px}
+.big,.mid{border:4px solid var(--line);border-radius:22px;font-weight:800;background:var(--btn)}
+.big{font-size:28px;padding:14px 32px;min-height:72px}
+.mid{font-size:22px;padding:10px 20px;min-height:60px}
+.go{background:#ffd166;color:#3b3355}
+.ghost{background:transparent}
+.tiny{display:block;margin:20px auto 0;background:none;border:none;color:var(--sub);font-size:16px;text-decoration:underline}
+.row{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;margin-top:20px}
+.start .go,.intro .go,.dayend .go{display:block;margin:20px auto 0}
+.howto{font-size:24px;padding-left:1.4em;margin:0 auto 16px;max-width:760px}
+.maker{display:flex;flex-wrap:wrap;gap:24px;align-items:center;justify-content:center}
+.preview{width:200px;min-height:220px;display:flex;justify-content:center}
+.opts{flex:1;min-width:280px;max-width:560px}
+.lbl{display:block;font-weight:800;margin-top:10px}
+.lbl input,.pledge input{display:block;width:100%;font:inherit;font-size:26px;padding:10px 16px;border:4px solid var(--line);border-radius:18px;margin-top:6px;background:#fff;color:#3b3355}
+.shake{animation:shake .4s}
+@keyframes shake{25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+.sw{display:flex;flex-wrap:wrap;gap:10px;margin-top:6px}
+.dot{width:54px;height:54px;border-radius:50%;border:4px solid var(--line)}
+.dot.on{box-shadow:0 0 0 5px #ffd166}
+.pill{border:3px solid var(--line);border-radius:999px;padding:6px 14px;background:var(--btn);font-size:20px;min-height:48px}
+.pill.on{background:#ffd166;color:#3b3355}
+
+/* 챕터 */
+.chapters{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:14px}
+.chap{position:relative;display:flex;flex-direction:column;align-items:center;gap:2px;border:4px solid var(--line);border-radius:24px;background:var(--btn);padding:12px;min-height:200px}
+.chap b{font-size:24px;text-align:center;line-height:1.25}
+.chap .cn{font-size:18px;color:var(--sub);font-weight:700}
+.chap .cs{font-size:18px;font-weight:800;padding:2px 12px;border-radius:999px;background:var(--sky);color:#3b3355}
+.chap.done .cs{background:var(--mint)}
+.chap.mix{background:var(--lav);color:#3b3355}
+.chap.locked{opacity:.55}
+.chap .cg{display:flex;justify-content:center;min-height:80px}
+
+/* 도감 */
+.dogam{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:14px}
+.dogam.one{grid-template-columns:minmax(230px,420px)}
+.dcard{border:4px solid var(--line);border-radius:22px;padding:14px;background:var(--yellow);color:#3b3355;text-align:center}
+.dcard.locked{background:#e9e6ef;filter:grayscale(1);opacity:.7}
+.dcard b{font-size:24px}
+.dcard dl{text-align:left;margin:8px 0 0;font-size:20px}
+.dcard dt{font-weight:800;margin-top:6px}
+.dcard dd{margin:0}
+.dnote{font-size:18px;background:#fff;border-radius:14px;padding:6px 10px}
+
+/* 도입 */
+.intro{text-align:center}
+.ig{display:flex;justify-content:center}
+.facts{display:inline-grid;grid-template-columns:auto auto;gap:4px 16px;text-align:left;font-size:24px}
+.facts dt{font-weight:800}.facts dd{margin:0}
+.note{background:var(--pink);color:#3b3355;border-radius:18px;padding:10px 16px;font-weight:700}
+.quiz{margin-top:16px}
+
+/* 플레이 */
+.play{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:16px;align-items:start}
+@media (max-width:980px){.play{grid-template-columns:1fr}}
+.stage{position:relative;height:320px;border:4px solid var(--line);border-radius:28px;overflow:hidden;background:var(--sky)}
+.scene,.scene svg{position:absolute;inset:0;width:100%;height:100%}
+.hero{position:absolute;left:50%;bottom:4px;transform:translateX(-50%);width:170px;display:flex;justify-content:center}
+.germ-tease{position:absolute;right:6%;bottom:40px}
+.stepno{position:absolute;left:12px;top:10px;background:#fff;border:3px solid var(--line);border-radius:999px;padding:0 12px;font-size:18px;font-weight:800;color:#3b3355}
+.banner{margin-top:10px;background:var(--mint);color:#3b3355;border:4px solid var(--line);border-radius:18px;padding:8px 16px;font-weight:800;animation:pop .4s}
+@keyframes pop{0%{transform:scale(.9);opacity:0}100%{transform:none;opacity:1}}
+.qbox{margin-top:12px;background:var(--card);border:4px solid var(--line);border-radius:28px;padding:16px 18px}
+.qtext{font-size:30px;font-weight:800;margin:0 0 8px;text-align:center}
+.fnote{font-size:20px;color:var(--sub);text-align:center;margin:0 0 8px;font-weight:700}
+.choices{display:grid;gap:12px}
+.choice{min-height:74px;font-size:25px;font-weight:800;border:4px solid var(--line);border-radius:22px;background:var(--btn);padding:10px 16px;text-align:left;transition:transform .1s}
+.choice:active{transform:scale(.98)}
+.choice:not(:disabled):hover{background:var(--yellow);color:#3b3355}
+.choice.right{background:#c9f0c0;color:#22543d}
+.choice.wrong{background:#ffd2d2;color:#7a2323}
+.choice:disabled{cursor:default}
+.fb{font-size:30px;font-weight:900;text-align:center;margin:0 0 10px}
+.fb.ok{color:var(--ok)}.fb.no{color:var(--no)}
+.chain{display:grid;grid-template-columns:1fr 18px 1fr 18px 1fr 18px 1fr;align-items:stretch;gap:4px}
+.arrow{align-self:center;width:0;height:0;border-top:10px solid transparent;border-bottom:10px solid transparent;border-left:14px solid var(--line)}
+@media (max-width:760px){.chain{grid-template-columns:1fr 1fr}.arrow{display:none}}
+.cell{opacity:0;transform:translateY(12px) scale(.95);transition:all .45s;border:3px solid var(--line);border-radius:18px;background:var(--yellow);color:#3b3355;padding:6px;text-align:center;position:relative}
+.cell.show{opacity:1;transform:none}
+.cl{display:inline-block;font-size:17px;font-weight:900;background:#fff;border-radius:999px;padding:0 10px;border:2px solid var(--line)}
+.cp{position:relative;min-height:90px}
+.cp svg{width:100%;height:auto;max-height:130px}
+.ct{font-size:19px;font-weight:800;margin:2px 0 0;line-height:1.3}
+.after{margin-top:12px;text-align:center}
+.route{display:inline-block;background:var(--lav);color:#3b3355;border:3px solid var(--line);border-radius:999px;padding:2px 16px;font-weight:900}
+.why{font-size:22px;margin:8px 0}
+.rightans{font-size:22px;margin:4px 0}
+.kind{background:var(--pink);color:#3b3355;border-radius:16px;padding:8px 12px;font-weight:800}
+.small{font-size:19px;color:var(--sub);margin:4px 0}
+.heal{color:var(--ok);font-weight:800}
+.after .go{margin-top:10px}
+
+/* 교실 */
+.classroom{background:var(--card);border:4px solid var(--line);border-radius:28px;padding:12px}
+.room-head{display:flex;justify-content:space-between;align-items:center;font-size:22px}
+.room-head .win svg{width:70px;height:auto}
+.seats{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;background:#f3e2c4;border-radius:16px;padding:6px}
+.seat{display:flex;flex-direction:column;align-items:center;border-radius:12px;padding:2px 0;min-width:0}
+.seat svg{width:100%;max-width:62px;height:auto}
+.seat.mine{background:#ffd166}
+.seat.pair{background:#d6f0ff}
+.sn{font-size:15px;font-weight:700;color:#3b3355;line-height:1.1}
+.sn.me{font-weight:900}
+.room-foot{font-size:18px;margin:6px 0 0;text-align:center;color:var(--sub)}
+@media (max-width:980px){.seat svg{max-width:56px}}
+
+/* 하루 끝 */
+.dayend,.record{text-align:center}
+.hero.hb{position:relative;left:auto;transform:none;margin:0 auto;width:200px}
+.msg{font-size:26px;font-weight:800}
+.bars{max-width:700px;margin:16px auto;text-align:left}
+.brow{display:grid;grid-template-columns:280px 1fr 64px;align-items:center;gap:10px;margin:8px 0;font-weight:800}
+.bt{height:34px;border:4px solid var(--line);border-radius:14px;overflow:hidden;background:#fff}
+.bt i{display:block;height:100%;transition:width 1.2s ease-out}
+.bt .bad{background:#ff8f8f}.bt .good{background:#7ed98f}
+@media (max-width:600px){.brow{grid-template-columns:1fr 64px}.brow span{grid-column:1/-1}}
+
+/* 기록 */
+.ending{border:4px solid var(--line);border-radius:28px;overflow:hidden;position:relative}
+.ending svg{display:block;width:100%;height:auto}
+.etitle{font-size:40px;margin:14px 0 0}
+.etitle.great{color:var(--ok)}.etitle.low{color:var(--accent)}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin:10px 0}
+.stats div{border:3px solid var(--line);border-radius:18px;padding:8px;background:var(--sky);color:#3b3355}
+.stats span{display:block;font-size:18px;font-weight:700}
+.stats b{font-size:28px}
+.wrongs{text-align:left;max-width:760px;margin:0 auto;padding-left:1.2em}
+.wrongs li{margin:8px 0}
+.wp{display:inline-block;background:var(--lav);color:#3b3355;border-radius:999px;padding:0 10px;font-size:18px;font-weight:800}
+.pledge{display:flex;gap:10px;max-width:800px;margin:0 auto}
+.pledge input{margin:0;flex:1}
+.pcard{display:flex;align-items:center;gap:16px;justify-content:center;margin:14px auto;max-width:700px;border:4px solid var(--line);border-radius:24px;background:var(--pink);color:#3b3355;padding:10px 16px;position:relative;font-size:24px}
+@media (max-width:600px){.pledge{flex-direction:column}.big{font-size:24px;padding:12px 20px}.qtext{font-size:26px}.choice{font-size:22px}h1{font-size:30px}}
+@media (max-width:600px){
+  .stage{height:240px}
+  .hero{width:130px}.hero svg{max-height:200px}
+  .germ-tease svg{width:64px;height:auto}
+  .chapters{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  .chap{min-height:170px;padding:8px}
+  .chap b{font-size:20px}
+  .card{padding:16px;border-radius:22px}
+  #app{padding:10px}
+}
+
+/* ---------- 그림·모션 (art) ---------- */
+.art-character,.art-pathogen,.art-scene,.art-chain,.art-ending,.art-icon{display:block;overflow:visible}
+.art-character,.art-pathogen{transform-origin:50% 85%}
+.art-outline{stroke:#3b3355;stroke-width:3.5;stroke-linecap:round;stroke-linejoin:round}
+.art-thin{stroke:#3b3355;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.art-no-fill{fill:none}
+.art-happy{animation:art-bob 2.5s ease-in-out infinite}
+.art-worried{animation:art-wiggle 2.2s ease-in-out infinite}
+.art-sick{animation:art-sway 3.3s ease-in-out infinite}
+.art-cheer{animation:art-bob .85s ease-in-out infinite}
+.art-dizzy{animation:art-tilt 2.8s ease-in-out infinite}
+.art-resting .art-z{animation:art-rise 2.3s ease-out infinite}
+.art-resting .art-z:nth-of-type(2){animation-delay:.5s}
+.art-resting .art-z:nth-of-type(3){animation-delay:1s}
+.art-pathogen.art-tease{animation:art-bob 1.2s ease-in-out infinite}
+.art-confetti-piece{animation:art-fall 2s linear forwards}
+.art-ending .art-confetti-piece{animation:art-ending-fall 3.5s linear infinite}
+.art-fx-layer{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none;z-index:10}
+.art-fx-pop{transform-origin:center;animation:art-pop 1.15s ease-out both}
+.art-fx-fly{animation:art-fly 1.15s ease-out both}
+.art-fx-float{animation:art-rise 1.15s ease-out both}
+.art-fx-shake{animation:art-wiggle .25s ease-in-out 4}
+.art-fx-bounce{animation:art-bob .28s ease-in-out 4}
+.art-fx-spin{transform-origin:center;animation:art-spin 1.15s ease-in-out both}
+.art-fx-fade{animation:art-fade 1.15s ease-out both}
+.art-fx-spark{transform-origin:center;animation:art-spark .8s ease-out both}
+.art-acting.art-motion-cough{animation:art-cough .38s ease-in-out 3}
+.art-acting.art-motion-stomach,.art-acting.art-motion-itch,.art-acting.art-motion-oops{animation:art-wiggle .27s ease-in-out 4}
+.art-acting.art-motion-dizzy{animation:art-tilt .4s ease-in-out 3}
+.art-acting.art-motion-cheer,.art-acting.art-motion-highfive{animation:art-bob .28s ease-in-out 4}
+.art-acting.art-motion-no,.art-acting.art-motion-rubEye{animation:art-sway .25s ease-in-out 4}
+@keyframes art-bob{50%{transform:translateY(-4px)} }
+@keyframes art-wiggle{25%{transform:translateX(-2px) rotate(-2deg)}75%{transform:translateX(2px) rotate(2deg)}}
+@keyframes art-sway{50%{transform:rotate(3deg)}}
+@keyframes art-tilt{50%{transform:rotate(8deg)}}
+@keyframes art-rise{0%{transform:translateY(5px);opacity:0}30%{opacity:1}100%{transform:translateY(-16px);opacity:0}}
+@keyframes art-pop{0%{transform:scale(.3);opacity:0}25%{transform:scale(1.08);opacity:1}70%{opacity:1}100%{transform:scale(.92);opacity:0}}
+@keyframes art-fly{0%{transform:translate(-12px,9px) scale(.6);opacity:0}25%{opacity:1}100%{transform:translate(34px,-19px) scale(.85);opacity:0}}
+@keyframes art-spin{0%{transform:rotate(-28deg) scale(.5);opacity:0}25%{opacity:1}100%{transform:rotate(340deg) scale(1.2);opacity:0}}
+@keyframes art-fade{0%{opacity:0}25%,65%{opacity:1}100%{opacity:0}}
+@keyframes art-spark{0%{transform:scale(.2) rotate(0);opacity:0}30%{transform:scale(1.1) rotate(35deg);opacity:1}100%{transform:scale(.4) rotate(90deg);opacity:0}}
+@keyframes art-fall{0%{transform:translateY(-20px) rotate(0);opacity:0}15%{opacity:1}100%{transform:translateY(155px) rotate(270deg);opacity:0}}
+@keyframes art-ending-fall{0%{transform:translateY(-40px) rotate(0);opacity:0}12%{opacity:1}85%{opacity:1}100%{transform:translateY(310px) rotate(270deg);opacity:0}}
+@keyframes art-cough{0%,100%{transform:rotate(0)}30%{transform:rotate(-8deg)}70%{transform:rotate(9deg)}}
+@media (prefers-reduced-motion:reduce){.art-character,.art-pathogen,.art-z,.art-confetti-piece,.art-fx-layer *,.art-acting{animation-duration:.01ms!important;animation-iteration-count:1!important}}
+
+</style>
+</head>
+<body>
+<header id="bar"></header>
+<main id="app"></main>
+<script>
+/* ===================== 그림·표정·모션 (Art) ===================== */
+/* 그림 API: Art.character(opts), pathogen(kind,opts), scene(place), play(el,motion,opts), sparkle(el), confetti(el), chain(step,opts), ending(level,opts), shield(size), window(open) */
+(function () {
+  'use strict';
+  const ink = '#3b3355';
+  const colors = ['#a9dff2', '#c7e8ad', '#ffe29a', '#f8bfd4', '#d6c5f1'];
+  const motions = ['cough','handwash','rubEye','stomach','fever','itch','mask','ventilate','vaccine','spread','blocked','warm','sleep','towel','own','plate','bottle','no','cheer','highfive','help','think','bandage','dryFeet','socks','oops','dizzy'];
+  const germs = ['cold','flu','eye','hfmd','foot','food','tetanus'];
+  const safeColor = (value, fallback) => /^#[0-9a-fA-F]{3}(?:[0-9a-fA-F]{3})?$/.test(value || '') ? value : fallback;
+  const esc = value => String(value == null ? '' : value).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const num = (value, fallback) => Number.isFinite(Number(value)) && Number(value) > 0 ? Number(value) : fallback;
+  const svg = (cls, view, body, extra) => `<svg xmlns="http://www.w3.org/2000/svg" class="${cls}" viewBox="${view}" ${extra || ''} aria-hidden="true">${body}</svg>`;
+  const circle = (x,y,r,fill,stroke='none',sw=0) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${fill}" stroke="${stroke}" stroke-width="${sw}"/>`;
+  const path = (d,fill='none',stroke=ink,sw=3) => `<path d="${d}" fill="${fill}" stroke="${stroke}" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round"/>`;
+  const text = (x,y,s,size=13,fill=ink,weight=700) => `<text x="${x}" y="${y}" text-anchor="middle" fill="${fill}" font-size="${size}" font-family="Arial,sans-serif" font-weight="${weight}">${esc(s)}</text>`;
+  const star = (x,y,r,fill='#ffe180') => path(`M${x} ${y-r} L${x+r*.24} ${y-r*.24} L${x+r} ${y} L${x+r*.24} ${y+r*.24} L${x} ${y+r} L${x-r*.24} ${y+r*.24} L${x-r} ${y} L${x-r*.24} ${y-r*.24} Z`,fill,ink,1.5);
+  const child = (markup,x,y,w,h) => `<svg x="${x}" y="${y}" width="${w}" height="${h}" viewBox="0 0 120 140" overflow="visible">${markup.replace(/^<svg[^>]*>/,'').replace(/<\/svg>$/,'')}</svg>`;
+
+  function hairArt(style, hair) {
+    const common = [
+      path('M25 48 Q20 15 46 15 Q66 5 83 19 Q98 23 96 50 Q86 33 78 31 Q65 43 39 34 Q32 43 25 48Z',hair),
+      path('M25 42 Q20 15 54 14 Q91 9 96 44 L98 78 Q87 85 80 70 L88 40 Q72 31 55 36 Q42 42 25 42 L31 70 Q23 80 19 69Z',hair),
+      path('M26 43 Q19 16 54 15 Q90 10 95 43 Q77 31 61 37 Q39 42 26 43Z',hair)+circle(16,63,13,hair,ink,3)+circle(104,63,13,hair,ink,3)+path('M28 40 Q17 49 19 58 M93 40 Q104 49 101 58','none',ink,3),
+      path('M23 49 L25 30 L36 36 L40 15 L51 28 L64 10 L71 26 L87 18 L90 34 L100 36 L95 52 Q87 38 78 37 Q56 47 36 37Z',hair),
+      path('M25 45 Q21 17 53 15 Q90 12 96 45 Q79 34 61 36 Q42 41 25 45Z',hair)+path('M91 31 Q111 29 108 52 Q112 72 101 79 Q94 65 96 52Z',hair),
+      path('M25 47 Q17 21 38 20 Q44 6 58 15 Q75 4 83 18 Q99 15 98 37 Q102 48 92 53 Q76 37 63 40 Q45 45 25 47Z',hair)+circle(34,22,10,hair,ink,2.5)+circle(55,15,10,hair,ink,2.5)+circle(80,20,10,hair,ink,2.5)
+    ];
+    return common[Math.max(0,Math.min(5,style|0))];
+  }
+  function faceArt(face, masked=false) {
+    const blush = circle(35,66,6,face==='sick'?'#f18d92':'#f8b1ba')+circle(85,66,6,face==='sick'?'#f18d92':'#f8b1ba');
+    const eyes = (kind) => {
+      if (kind==='closed') return path('M42 54 Q49 48 56 54 M65 54 Q72 48 79 54','none',ink,3);
+      if (kind==='cheer') return path('M42 56 L49 49 L56 56 M65 56 L72 49 L79 56','none',ink,3);
+      if (kind==='sick') return circle(49,56,7,'#fff',ink,2.5)+circle(72,56,7,'#fff',ink,2.5)+path('M41 54 Q49 60 57 54 M64 54 Q72 60 80 54','none',ink,3);
+      if (kind==='dizzy') return path('M42 55 C40 47 56 46 56 55 C56 62 46 62 47 55 C48 51 52 52 51 55 M65 55 C63 47 79 46 79 55 C79 62 69 62 70 55 C71 51 75 52 74 55','none',ink,2);
+      const wide = kind==='wide';
+      return [48,73].map(x=>circle(x,55,wide?8:7,'#fff',ink,2.5)+circle(x+1,56,wide?4.2:4,ink)+circle(x+2,53,1.5,'#fff')).join('');
+    };
+    if (masked) return blush+eyes(face==='happy'||face==='resting'?'closed':face==='cheer'?'cheer':face==='sick'?'sick':face==='dizzy'?'dizzy':face==='worried'||face==='oops'?'wide':'normal')+(face==='worried'?path('M95 38 Q102 46 96 52 Q89 49 95 38Z','#8dd4ee','#5aa7c2',1.5):'')+(face==='sick'?path('M48 33 Q52 29 56 33 Q60 37 64 33 Q68 29 72 33','none','#ef777f',2.5):'');
+    if (face==='happy') return blush+eyes('closed')+path('M48 69 Q60 83 73 69 Q61 87 48 69Z','#f47789',ink,2.5);
+    if (face==='cheer') return blush+eyes('cheer')+path('M46 68 Q60 84 75 68 Q62 89 46 68Z','#f47789',ink,2.5);
+    if (face==='worried') return blush+eyes('wide')+circle(60,75,4,'#fff',ink,2.5)+path('M95 38 Q102 46 96 52 Q89 49 95 38Z','#8dd4ee','#5aa7c2',1.5);
+    if (face==='sick') return blush+eyes('sick')+circle(60,65,3,'#f18d92')+path('M51 77 Q56 73 61 77 Q67 81 72 76','none',ink,2.8)+path('M48 33 Q52 29 56 33 Q60 37 64 33 Q68 29 72 33','none','#ef777f',2.5);
+    if (face==='resting') return blush+eyes('closed')+path('M57 73 Q62 68 66 73 Q63 78 57 73Z','#fff',ink,2.2);
+    if (face==='dizzy') return blush+eyes('dizzy')+path('M54 75 Q60 69 67 75','none',ink,2.5);
+    if (face==='oops') return blush+eyes('wide')+path('M58 70 Q63 65 67 72 Q68 79 62 79 Q57 77 58 70Z','#f47789',ink,2.4);
+    if (face==='fist') return blush+eyes('normal')+path('M48 72 Q60 84 73 72','none',ink,3);
+    return blush+eyes('normal')+path('M51 72 Q61 79 71 72','none',ink,2.7);
+  }
+  function character(opts={}) {
+    const size=num(opts.size,120), hair=safeColor(opts.hair,'#5a4352'), shirt=safeColor(opts.shirt,'#90c9ef'), skin=safeColor(opts.skin,'#ffe0c4');
+    const face=['happy','worried','sick','resting','cheer','oops','dizzy','fist','absent'].includes(opts.face)?opts.face:'happy';
+    const cls=`art-character${opts.anim===false?'':' art-'+face}`;
+    if (face==='absent') return svg(cls,'0 0 120 140',path('M33 41 Q33 33 42 33 H78 Q87 33 87 41 V96 H33Z','#c7d7e6')+path('M26 91 H94 V108 H26Z','#f7d59d')+path('M37 108 V132 M83 108 V132','none',ink,4)+circle(72,49,4,'#f7e9bb'),`width="${size*120/140}" height="${size}"`);
+    let body=path('M35 103 Q42 84 60 88 Q79 85 87 104 L91 126 H29Z',shirt)+path('M43 91 Q60 103 77 91','none','#fff',3);
+    if (face==='resting') body=path('M24 96 Q55 87 96 97 L100 128 H20Z','#b9daf4')+path('M27 103 Q60 97 94 104','none','#fff',3);
+    const raised=face==='cheer';
+    const left=raised?path('M38 102 Q21 88 19 64','none',skin,12)+circle(18,62,7,skin,ink,3):path('M35 103 Q23 110 26 123','none',skin,11)+circle(27,125,5,skin,ink,2.5);
+    const right=raised?path('M83 102 Q101 87 101 64','none',skin,12)+circle(102,62,7,skin,ink,3):face==='fist'?path('M83 103 Q106 106 105 82 L104 72','none',skin,12)+path('M97 61 Q103 56 110 62 L112 72 Q107 79 98 75Z',skin,ink,3)+path('M100 62 V68 M105 60 V67 M110 63 V69','none',ink,1.6):face==='oops'?path('M84 104 Q102 82 89 37','none',skin,11)+circle(88,36,6,skin,ink,2.5):path('M85 104 Q98 111 94 123','none',skin,11)+circle(94,125,5,skin,ink,2.5);
+    body=left+right+body;
+    let head=circle(60,54,37,skin,ink,3.5)+faceArt(face,!!opts.mask)+hairArt(opts.hairStyle||0,hair);
+    if (face==='worried') head+=circle(99,103,7,'#b5df8a',ink,2)+circle(96,102,1.5,ink)+circle(102,102,1.5,ink)+path('M97 106 Q100 109 103 106','none',ink,1.4);
+    if (face==='resting') head+=path('M37 32 Q60 24 82 32 L82 40 Q60 37 37 40Z','#aee0ee')+circle(81,30,5,'#d9f4f8',ink,1.5)+[0,1,2].map((_,i)=>`<g class="art-z">${text(93+i*7,29-i*11,'Z',11+i*2,'#758ebd')}</g>`).join('');
+    if (opts.mask) head+=path('M39 65 Q60 76 81 65 L78 82 Q60 90 42 82Z','#f4fbff',ink,2.7)+path('M40 66 L27 58 M80 66 L93 58','none',ink,2);
+    if (opts.bandage) body+=path('M91 107 L101 110 L97 119 L87 116Z','#f6d8a9',ink,1.8)+circle(94,113,1.5,'#d4a988');
+    body+=path('M45 126 L42 134 M76 126 L79 134','none',ink,5);
+    const label=opts.label?text(60,139,String(opts.label).slice(0,20),9,ink,700):'';
+    return svg(cls,'0 0 120 140',body+head+label,`width="${size*120/140}" height="${size}"`);
+  }
+
+  function pathogen(kind,opts={}) {
+    kind=germs.includes(kind)?kind:'cold'; const size=num(opts.size,80), defeated=opts.state==='defeated';
+    const fills={cold:'#b8e892',flu:'#c9b0ee',eye:'#f6b1d1',hfmd:'#ffbd83',foot:'#f5e292',food:'#a8dca7',tetanus:'#caa77b'};
+    let shape='';
+    if (kind==='flu') shape=path('M50 12 L57 25 L68 14 L72 29 L87 24 L86 40 L100 46 L91 58 L102 70 L88 76 L91 91 L75 89 L68 103 L56 92 L44 102 L37 87 L21 89 L25 73 L12 65 L23 54 L14 41 L29 39 L27 24 L43 29Z',fills[kind]);
+    else if (kind==='hfmd') shape=path('M58 10 Q72 34 85 48 Q101 66 88 86 Q76 102 55 98 Q24 95 19 69 Q16 49 34 36 Q48 26 58 10Z',fills[kind]);
+    else if (kind==='foot') shape=Array.from({length:16},(_,i)=>{let a=i*Math.PI/8;return circle(57+36*Math.cos(a),59+36*Math.sin(a),8,fills[kind],ink,1.5)}).join('')+circle(57,59,38,fills[kind],ink,3);
+    else if (kind==='food') shape=path('M19 55 Q17 22 44 30 Q62 18 78 34 Q98 31 97 56 Q100 81 79 90 Q58 103 38 91 Q14 84 19 55Z',fills[kind])+path('M27 84 Q12 94 21 101 Q31 107 37 95','none',ink,3);
+    else shape=circle(57,59,39,fills[kind],ink,3.5);
+    if (kind==='tetanus') shape+=circle(26,28,5,'#d8bd97')+circle(90,32,4,'#d8bd97')+circle(97,84,6,'#d8bd97');
+    if (kind==='eye') shape+=circle(57,57,20,'#fff',ink,2.5)+(defeated?path('M48 49 L66 65 M66 49 L48 65','none',ink,3.5):circle(59,57,10,'#8872a8',ink,2)+circle(61,55,4,ink)+circle(64,52,2,'#fff'));
+    else if (defeated) shape+=path('M38 48 L49 60 M49 48 L38 60 M67 48 L78 60 M78 48 L67 60','none',ink,3.5);
+    else shape+=circle(43,53,7,'#fff',ink,2)+circle(73,53,7,'#fff',ink,2)+circle(45,54,3.5,ink)+circle(75,54,3.5,ink)+circle(46,51,1.4,'#fff')+circle(76,51,1.4,'#fff');
+    shape+=circle(28,68,5,'#f5a6b5')+circle(87,68,5,'#f5a6b5');
+    shape+=defeated?path('M48 76 Q57 72 66 76','none',ink,3):path('M47 72 Q58 87 70 72','none',ink,3)+path('M55 78 Q60 92 65 79Z','#f27998',ink,1.5);
+    shape+=path('M29 83 Q13 89 16 98 M84 84 Q102 89 99 97 M43 94 L38 104 M72 94 L77 104','none',ink,3);
+    return svg(`art-pathogen ${defeated?'art-defeated':'art-tease'}`,'0 0 114 110',shape,`width="${size}" height="${size}"`);
+  }
+
+  function windowArt(open) {
+    const frame=path('M8 8 H112 V92 H8Z','#e9f6fb')+path('M14 14 H106 V86 H14Z','#b9e4f4');
+    const panes=open?path('M59 14 L20 22 V79 L59 86Z','#f7fcff')+path('M61 14 L101 22 V79 L61 86Z','#f7fcff'):path('M60 14 V86 M14 50 H106','none',ink,3);
+    const wind=open?path('M20 104 Q45 94 69 103 M56 112 Q80 103 105 110','none','#7bc6d6',3):'';
+    return svg('art-icon','0 0 120 120',frame+panes+wind,'width="120" height="120"');
+  }
+  function shield(size=80) {
+    size=num(size,80);
+    return svg('art-icon','0 0 100 110',path('M50 9 Q69 21 88 20 V57 Q86 85 50 101 Q14 85 12 57 V20 Q31 21 50 9Z','#b9e6d0',ink,4)+path('M31 54 L44 67 L70 39','none','#fff',8)+path('M31 54 L44 67 L70 39','none',ink,3),`width="${size}" height="${size*1.1}"`);
+  }
+
+  function scene(place) {
+    const places=['home','road','class','gym','lunch','leave','night']; place=places.includes(place)?place:'class';
+    const night=place==='night', outside=['road','gym','leave'].includes(place);
+    const sky=night?'#74799f':place==='leave'?'#ffe0bc':'#d7f0fa';
+    let b=`<rect width="800" height="300" fill="${outside?sky:'#fff8eb'}"/>`;
+    if(outside){
+      b+=circle(place==='leave'?653:116,66,34,place==='leave'?'#ffbe9f':'#ffe69f');
+      b+=path('M0 190 Q190 157 398 185 Q604 155 800 185 V300 H0Z','#cce7b7','none',0);
+      if(place==='road'||place==='leave') {
+        b+=path('M262 300 L345 174 H459 L551 300Z','#e7d9cb','none',0);
+        b+=path('M364 184 V122 Q400 104 438 122 V184Z','#f5dba8')+path('M383 146 H420 V184 H383Z','#b4dfee')+path('M349 122 H453','none',ink,3);
+        [82,705].forEach(x=>{b+=path(`M${x} 136 V223`,'none','#9b775b',13)+circle(x,110,43,'#b5dfa9',ink,3)+circle(x-24,128,29,'#c5e8b3',ink,2)});
+      } else {
+        b+=path('M0 240 Q400 206 800 240','none','#f4c5a4',12)+path('M40 258 Q400 225 759 258','none','#fff5de',5);
+        [530,672].forEach(x=>b+=path(`M${x} 132 V215 M${x+68} 132 V215 M${x} 132 H${x+68}`,'none',ink,5));
+      }
+      b+=`<rect y="226" width="800" height="74" fill="${place==='gym'?'#d2e8ba':'#e8e0ce'}" opacity=".45"/>`;
+    } else if(night) {
+      b=`<rect width="800" height="300" fill="#777b9f"/>`+circle(641,53,34,'#fff0bd')+circle(654,44,32,'#777b9f');
+      [[114,37],[198,76],[447,42],[705,109]].forEach(([x,y])=>b+=star(x,y,6,'#ffefc0'));
+      b+=path('M0 205 H800 V300 H0Z','#f9e8d5','none',0)+path('M52 100 H244 V213 H52Z','#fbf5df')+path('M77 117 H219 V188 H77Z','#b5bce1')+path('M148 117 V188','none',ink,3)+path('M390 165 H785 V235 H390Z','#eabda6')+circle(515,146,27,'#ffe3a3');
+    } else {
+      b+=path('M0 206 H800 V300 H0Z','#f1dfc5','none',0)+path('M0 207 H800','none',ink,3);
+      if(place==='home') b+=path('M43 65 H300 V205 H43Z','#f4e6d7')+path('M80 78 H260 V178 H80Z','#c7e9f9')+circle(209,113,24,'#ffeaa0')+path('M168 78 V178','none',ink,3)+path('M420 157 H742 V219 H420Z','#bddde0')+path('M466 141 H704 V173 H466Z','#f8d4ad');
+      if(place==='class') b+=path('M44 57 H441 V171 H44Z','#b4d7ae')+path('M59 71 H426 V157 H59Z','#b9dfb3')+path('M535 59 H748 V184 H535Z','#e4f5fb')+path('M549 73 H734 V171 H549Z','#bde6f5')+path('M642 73 V171','none',ink,3)+[124,324,592].map(x=>path(`M${x-46} 203 H${x+45} V224 H${x-46}Z`,'#eec79b')+path(`M${x-27} 224 V269 M${x+27} 224 V269`,'none',ink,4)).join('');
+      if(place==='lunch') b+=path('M46 83 H228 V198 H46Z','#d5ecd9')+path('M60 105 H213 V179 H60Z','#e9cda7')+path('M291 174 H733 V199 H291Z','#f5d399')+path('M306 199 V253 M718 199 V253','none',ink,5)+[370,513,657].map(x=>path(`M${x-39} 186 Q${x} 174 ${x+39} 186 Q${x} 198 ${x-39} 186Z`,'#d8e8ed',ink,2)).join('');
+    }
+    return svg('art-scene','0 0 800 300',b,'preserveAspectRatio="xMidYMid slice" width="800" height="300"');
+  }
+
+  function chain(step,opts={}) {
+    step=Math.max(0,Math.min(3,step|0)); const good=opts.good!==false, me=opts.me||{}, solo=!!opts.solo;
+    const c=(face,shirt,x,y,w=80,h=95,extra={})=>child(character(Object.assign({face,shirt,size:120,anim:false},extra)),x,y,w,h);
+    let b=path('M4 155 H196','none','#c9d9cd',3);
+    if(solo){
+      if(step===0) {
+        b+=c(good?'worried':'sick',safeColor(me.shirt,'#9dccf0'),48,24,104,125,me);
+        b+=path('M85 133 L101 130 L103 140 L87 143Z','#f6d8a9',ink,2)+circle(94,137,1.5,'#d4a988');
+      } else if(step===1) {
+        b+=`<g transform="rotate(6 54 100)">${c(good?'worried':'sick',safeColor(me.shirt,'#9dccf0'),13,43,83,103,me)}</g>`;
+        b+=`<g transform="rotate(-6 150 90)">${c('worried','#d9b6ec',106,8,88,139,{hairStyle:4})}</g>`;
+        b+=path('M80 104 Q91 83 108 82','none','#ffe0c4',8)+circle(108,82,5,'#ffe0c4',ink,2);
+        b+=path('M12 7 H78 Q85 7 85 14 V36 Q85 43 78 43 H61 L54 52 V43 H12 Q5 43 5 36 V14 Q5 7 12 7Z','#fff8e7',ink,2)+text(45,32,'알림',16);
+      } else if(step===2) {
+        b+=path('M27 48 H173 V150 H27Z','#f8e6ca')+path('M48 47 Q100 4 153 47Z','#d8b3b8')+path('M83 90 H117 V148 H83Z','#bde4e8')+path('M51 83 H72 V104 H51Z M129 83 H150 V104 H129Z','#d4eafa')+circle(100,55,9,'#fff',ink,2)+path('M94 55 H106 M100 49 V61','none','#eb8989',3);
+      } else {
+        b+=c(good?'happy':'worried',safeColor(me.shirt,'#9dccf0'),23,25,104,125,Object.assign({},me,{bandage:good}));
+        if(good) b+=fxShield(153,104)+star(136,55,9)+star(183,73,7);
+      }
+    } else if(step===0) b+=c(good?'happy':'worried',safeColor(me.shirt,'#9dccf0'),52,25,95,119,me)+(good?star(149,43,10):child(pathogen(opts.germ||'cold',{size:80}),130,68,35,34));
+    else if(step===1) {
+      b+=c(good?'happy':'worried',safeColor(me.shirt,'#9dccf0'),15,45,71,99,me)+c(good?'happy':'sick',opts.family?'#cdb6ec':'#f3bc9f',105,opts.family?14:41,opts.family?82:72,opts.family?130:102,{hairStyle:opts.family?4:2});
+      if(!good) b+=path('M83 67 Q101 31 116 62','none','#96c76d',2)+circle(99,47,5,'#b8e892',ink,1.5);
+      else b+=star(93,63,10);
+    } else if(step===2) {
+      [9,55,102,148].forEach((x,i)=>b+=c(good?'happy':i%2?'sick':'worried',colors[i],x,51,55,86,{hairStyle:i+1}));
+      if(good) b+=star(105,30,12);
+    } else {
+      b+=path('M27 63 Q100 24 173 63 V148 H27Z','#f9dca8')+path('M39 66 Q100 35 161 66','none',ink,3)+path('M80 103 H120 V150 H80Z','#b2dfea');
+      if(good){b+=circle(151,28,18,'#ffe295')+star(44,35,9);[45,139].forEach((x,i)=>b+=c('happy',colors[i],x,91,35,59));}
+      else b+=path('M104 23 Q131 8 145 28 Q172 23 178 47 Q167 62 140 57 H94 Q79 43 104 23Z','#b4c0cc')+path('M7 142 H193','none','#e4dace',3);
+    }
+    return svg('art-chain','0 0 200 160',b,'width="200" height="160"');
+  }
+
+  function ending(level,opts={}) {
+    level=['great','mid','low'].includes(level)?level:'great'; const me=opts.me||{};
+    let b='<rect width="800" height="400" fill="#fff7e9"/>'+path('M0 324 H800 V400 H0Z','#f2e1c7','none',0);
+    if(level==='great') {
+      b+=path('M54 74 H746 V334 H54Z','#e5f4f7')+path('M84 103 H716 V310 H84Z','#cce6bf');
+      for(let row=0;row<2;row++) for(let i=0;i<5;i++) {
+        const index=row*5+i, x=73+i*132+(row?17:0), y=row?215:81, h=row?151:139;
+        b+=child(character(Object.assign({face:'cheer',shirt:colors[index%5],hairStyle:index%6,anim:false},index===7?me:{})),x,y,106,h);
+      }
+      for(let i=0;i<70;i++) {
+        const x=18+(i*137)%766, y=5+(i*47)%185, shape=i%3===0?star(x,y,3.5,colors[i%5]):circle(x,y,2.5+(i%3),colors[i%5]);
+        b+=`<g class="art-confetti-piece" style="animation-delay:${(i%14)*-.19}s">${shape}</g>`;
+      }
+    } else if(level==='mid') {
+      b+=path('M42 35 H755 V234 H42Z','#e5f2f4')+path('M80 62 H375 V160 H80Z','#badcb5')+path('M512 62 H717 V159 H512Z','#bce7ef');
+      const empty=[1,5,6];
+      for(let row=0;row<2;row++) for(let i=0;i<4;i++) {
+        const index=row*4+i, x=63+i*186+(row?15:0), y=row?210:74, h=row?153:136;
+        if(!empty.includes(index)) {
+          const tilt=i<2?6:-6;
+          b+=`<g transform="rotate(${tilt} ${x+51} ${y+75})">${child(character(Object.assign({face:'worried',shirt:colors[index%5],hairStyle:index%6,anim:false},index===0?me:{})),x+3,y,101,h)}</g>`;
+        } else b+=path(`M${x+16} ${y+69} H${x+86} V${y+117} H${x+16}Z`,'#dce8e7',ink,2);
+        b+=path(`M${x} ${y+116} H${x+112} V${y+133} H${x}Z`,'#e5bf93')+path(`M${x+13} ${y+133} V${y+147} M${x+99} ${y+133} V${y+147}`,'none',ink,3);
+      }
+    } else {
+      b='<rect width="800" height="400" fill="#dcecf5"/>'+path('M0 322 H800 V400 H0Z','#eee1d2','none',0);
+      for(let i=0;i<4;i++) {
+        const x=28+i*194;
+        b+=path(`M${x} 37 H${x+167} V257 H${x}Z`,'#fff7e8')+path(`M${x+10} 49 H${x+157} V246 H${x+10}Z`,'#c9e4ec');
+        b+=child(character({face:'resting',shirt:colors[i%5],hairStyle:i%6,anim:false}),x+32,89,104,145);
+        b+=path(`M${x+19} 184 Q${x+83} 166 ${x+148} 184 V246 H${x+19}Z`,'#b9daf4',ink,2)+path(`M${x+25} 191 Q${x+83} 178 ${x+142} 191`,'none','#fff',3);
+      }
+      b+=child(character(Object.assign({face:'fist',shirt:'#9dccf0',anim:false},me)),306,192,182,199);
+    }
+    return svg('art-ending','0 0 800 400',b,'width="800" height="400"');
+  }
+
+  const fx = (cls,body)=>`<g class="${cls}">${body}</g>`;
+  const bubble=(x,y,s)=>circle(x,y,s,'#d8f4fa','#83c8d5',1.5)+circle(x-s*.25,y-s*.3,Math.max(1,s*.15),'#fff');
+  const micro=(x,y,fill='#b8e892')=>circle(x,y,9,fill,ink,2)+circle(x-3,y-1,1.5,ink)+circle(x+3,y-1,1.5,ink)+path(`M${x-3} ${y+3} Q${x} ${y+6} ${x+3} ${y+3}`,'none',ink,1.4);
+  const droplets=(x,y)=>[0,1,2].map(i=>fx('art-fx-fly',circle(x+i*12,y-i*10,3+i%2,'#91d6ed'))).join('');
+  const fxShield=(x,y)=>path(`M${x} ${y-25} Q${x+14} ${y-15} ${x+24} ${y-17} V${y+4} Q${x+17} ${y+24} ${x} ${y+30} Q${x-17} ${y+24} ${x-24} ${y+4} V${y-17} Q${x-14} ${y-15} ${x} ${y-25}Z`,'#b9e6d0',ink,3)+path(`M${x-11} ${y+1} L${x-2} ${y+11} L${x+13} ${y-6}`,'none','#fff',5);
+  function effectArt(motion,good,germ) {
+    const useGerm=()=>micro(115,58,({flu:'#c9b0ee',eye:'#f6b1d1',hfmd:'#ffbd83',foot:'#f5e292',food:'#a8dca7',tetanus:'#caa77b'})[germ]||'#b8e892');
+    switch(motion){
+      case 'cough': return (good?fx('art-fx-pop',path('M53 76 Q67 64 80 72 L78 87 Q61 91 53 76Z','#9dccf0',ink,2.5)):droplets(78,70))+fx('art-fx-fly',droplets(90,68));
+      case 'handwash': return [0,1,2,3,4].map((_,i)=>fx(good?'art-fx-float':'art-fx-pop',bubble(45+i*16,83-i%2*13,5+i%2*2))).join('')+(good?fx('art-fx-fade',micro(73,101)):fx('art-fx-fade',micro(105,102))+fx('art-fx-pop',path('M91 26 Q112 15 136 27 V49 H106Z','#fff',ink,2)+text(115,40,'헤헤 아직 있지롱',7)));
+      case 'rubEye': return good?fx('art-fx-pop',path('M77 53 L98 64 M98 53 L77 64','none','#e8899d',4)+star(101,46,8)):fx('art-fx-fly',micro(72,60,'#f6b1d1')+circle(80,55,15,'none','#e98da0',3));
+      case 'stomach': return fx('art-fx-shake',path('M44 102 Q53 94 62 102 Q71 110 80 101 Q89 93 99 101','none','#e58b8b',3)+circle(92,116,8,'#ffe6a1'));
+      case 'fever': return fx('art-fx-pop',path('M111 38 V80 Q102 90 110 97 Q121 100 122 89 V38 Q122 30 116 30 Q111 30 111 38Z','#fff',ink,2)+path('M116 50 V89','none','#ef8792',5)+circle(116,91,6,'#ef8792')+path('M45 31 Q51 25 57 31 Q63 37 69 31','none','#ef8792',3));
+      case 'itch': return fx('art-fx-shake',path('M96 91 L105 82 M99 100 L110 91 M91 99 L99 90','none','#e68b91',2.5)+circle(88,91,4,'#f6b1d1')+circle(114,104,3,'#f6b1d1'));
+      case 'mask': return fx('art-fx-pop',path(good?'M52 56 Q77 69 100 56 L96 75 Q78 83 56 74Z':'M52 85 Q76 96 99 85 L95 102 Q78 111 56 101Z','#f5fbff',ink,2.5))+fx('art-fx-fly',droplets(good?111:83,56));
+      case 'ventilate': return fx('art-fx-pop',path('M9 20 H59 V76 H9Z','#c6e9f3',ink,3)+(good?path('M58 21 L31 29 V70 L58 77','none',ink,3):path('M34 20 V76','none',ink,3)))+(good?fx('art-fx-fly',path('M53 42 Q75 32 99 42 M54 53 Q85 44 117 54','none','#79bfd5',3)+useGerm()):fx('art-fx-pop',useGerm()));
+      case 'vaccine': return fx('art-fx-pop',path('M91 101 L108 106 L104 117 L87 112Z','#f6d8a9',ink,2)+circle(98,109,2,'#d4a988')+(good?fxShield(116,55):useGerm()));
+      case 'spread': return fx('art-fx-fly',path('M25 99 Q66 13 123 55','none','#9ac77e',2)+micro(35,89)+useGerm());
+      case 'blocked': return good?fx('art-fx-pop',fxShield(76,65))+fx('art-fx-fly',useGerm()+text(117,38,'으악!',10)):fx('art-fx-fly',useGerm()+path('M67 57 Q83 67 91 77','none','#9ac77e',2));
+      case 'warm': return fx('art-fx-pop',path('M46 72 Q74 96 103 72 L109 89 Q77 108 47 87Z','#f8caa8',ink,2.5)+path('M47 41 Q56 34 63 41 M75 37 Q82 30 90 37','none','#e6a574',3));
+      case 'sleep': return fx('art-fx-pop',path('M21 96 Q72 74 131 97 V142 H21Z','#bcdcf5',ink,3))+fx('art-fx-float',text(99,34,'Z',23,'#8395c5')+text(120,19,'Z',15,'#8395c5'));
+      case 'towel': return fx('art-fx-pop',path('M82 44 Q100 49 108 82 L85 97 Q64 76 82 44Z','#fff0d1',ink,2.5)+path('M84 63 H105','none','#e5ba8f',2)+text(94,79,'내 수건',8));
+      case 'own': return fx('art-fx-pop',path('M95 45 H117 V92 H95Z','#fff0d1',ink,2.5)+path('M98 55 H115','none','#b9d1ce',2)+path('M39 80 L45 42 L52 80Z','#f4d896',ink,2)+text(107,76,'내 것',8));
+      case 'plate': return fx('art-fx-pop',path('M25 104 Q63 79 105 104 Q68 124 25 104Z','#e8f5f5',ink,2.5)+path('M87 93 Q113 76 137 94 Q112 109 87 93Z','#fdf7e3',ink,2)+circle(97,92,5,'#a9dc97'));
+      case 'bottle': return fx('art-fx-pop',path('M88 54 H112 V112 H88Z','#b9e4f2',ink,2.5)+path('M91 44 H109 V55 H91Z','#83b9d2',ink,2)+path('M92 31 Q88 25 95 18 M106 31 Q102 25 109 18','none','#a8bfd2',2));
+      case 'no': return fx('art-fx-shake',path('M50 42 L106 101 M106 42 L50 101','none','#ef909a',8)+path('M50 42 L106 101 M106 42 L50 101','none',ink,2));
+      case 'cheer': return fx('art-fx-spark',star(31,46,12)+star(122,35,10)+star(105,116,9));
+      case 'highfive': return fx('art-fx-pop',path('M134 105 Q115 94 100 78 L95 57 Q91 47 86 56 L86 74 L69 55 Q62 52 63 61 L79 87 Q83 109 104 115Z','#ffe0c4',ink,3)+star(79,52,10));
+      case 'help': return fx('art-fx-pop',path('M105 108 Q104 74 112 41 Q117 27 122 40 L118 102Z','#ffe0c4',ink,2.5)+path('M113 39 L119 19','none',ink,3)+star(125,22,8));
+      case 'think': return fx('art-fx-pop',text(96,40,'?',25)+path('M110 57 Q118 45 130 52 Q137 59 127 68 L127 76 H115 L115 68 Q108 62 110 57Z','#ffe69b',ink,2)+path('M115 80 H127','none',ink,2));
+      case 'bandage': return fx('art-fx-pop',path('M91 96 L115 101 L112 115 L88 110Z','#f6d8a9',ink,2.5)+circle(102,105,2,'#d1a984'));
+      case 'dryFeet': return fx('art-fx-pop',path('M49 109 Q75 100 108 110 L103 134 H47Z','#fff1d6',ink,2.5))+fx('art-fx-fade',droplets(92,117));
+      case 'socks': return fx('art-fx-pop',path('M83 82 H105 V108 Q105 119 87 120 H68 V108 H84Z','#f7c4d3',ink,2.5)+path('M86 92 H103','none','#fff',3));
+      case 'oops': return fx('art-fx-pop',text(110,45,'앗!',18)+path('M89 61 Q103 47 105 37','none',ink,3));
+      case 'dizzy': return fx('art-fx-spin',path('M99 42 C83 33 79 53 96 59 C110 63 115 45 101 45 C94 45 93 53 99 53','none','#a98dc7',3)+star(46,30,8));
+      default: return fx('art-fx-bounce',star(85,48,14));
+    }
+  }
+
+  function overlay(el,body,duration,motion) {
+    if(!el || typeof el.appendChild!=='function' || typeof document==='undefined') return Promise.resolve();
+    const originalPosition=el.style.position;
+    if(typeof getComputedStyle==='function' && getComputedStyle(el).position==='static') el.style.position='relative';
+    const layer=document.createElement('div'); layer.className='art-fx-layer';
+    layer.innerHTML=svg('art-fx-svg','0 0 160 160',body,'width="100%" height="100%" preserveAspectRatio="xMidYMid meet"');
+    el.appendChild(layer);
+    const actor=el.querySelector('svg.art-character');
+    if(actor){actor.classList.add('art-acting');if(motion)actor.classList.add('art-motion-'+motion);}
+    const reduced=typeof matchMedia==='function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    return new Promise(resolve=>setTimeout(()=>{layer.remove();if(actor){actor.classList.remove('art-acting');if(motion)actor.classList.remove('art-motion-'+motion);}el.style.position=originalPosition;resolve();},reduced?80:duration));
+  }
+  function play(el,motion,opts={}) {
+    const known=motions.includes(motion), chosen=known?motion:'bounce';
+    const good=opts.good!==false;
+    let art=effectArt(chosen,good,opts.germ);
+    if(!good && !['cough','handwash','rubEye','mask','ventilate','vaccine','blocked','spread'].includes(chosen)) art+=fx('art-fx-fly',micro(113,72));
+    return overlay(el,art,1200,known?motion:null);
+  }
+  function sparkle(el) {
+    const b=[[37,42,10],[111,31,8],[123,106,10],[48,121,7]].map(([x,y,r])=>fx('art-fx-spark',star(x,y,r))).join('');
+    return overlay(el,b,800);
+  }
+  function confetti(el) {
+    const b=Array.from({length:22},(_,i)=>`<g class="art-confetti-piece" style="animation-delay:${(i%7)*-.12}s">${circle(15+(i*41)%130,10+(i*19)%53,3,colors[i%5])}</g>`).join('');
+    return overlay(el,b,2000);
+  }
+  window.Art={character,pathogen,scene,play,sparkle,confetti,chain,ending,shield,window:windowArt};
+}());
+
+</script>
+<script>
+/* ===================== 게임 진행 (선생님은 고칠 필요 없음) ===================== */
+(function () {
+'use strict';
+const $ = (s, r) => (r || document).querySelector(s);
+const app = $('#app');
+const bar = $('#bar');
+const rnd = Math.random;
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const wait = ms => new Promise(r => setTimeout(r, ms));
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const pct = p => Math.round(p * 100);
+
+const LS = {
+  get(k, d) { try { const v = localStorage.getItem('sgm_' + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem('sgm_' + k, JSON.stringify(v)); } catch (e) {} }
+};
+
+/* ---------- 그림 모듈 안전하게 부르기 ---------- */
+const A = window.Art || {};
+const art = {
+  char: o => (A.character ? A.character(o) : ''),
+  germ: (k, o) => (A.pathogen ? A.pathogen(k, o || {}) : ''),
+  scene: p => (A.scene ? A.scene(p) : ''),
+  chain: (s, o) => (A.chain ? A.chain(s, o) : ''),
+  ending: (l, o) => (A.ending ? A.ending(l, o) : ''),
+  win: o => (A.window ? A.window(o) : ''),
+  play: (el, m, o) => { try { return A.play ? Promise.resolve(A.play(el, m, o || {})) : wait(600); } catch (e) { return wait(300); } },
+  sparkle: el => { try { return A.sparkle ? Promise.resolve(A.sparkle(el)) : wait(300); } catch (e) { return wait(300); } },
+  confetti: el => { try { return A.confetti ? Promise.resolve(A.confetti(el)) : wait(300); } catch (e) { return wait(300); } }
+};
+
+/* ---------- 소리 ---------- */
+const S = { sound: LS.get('sound', true), cleared: LS.get('cleared', []), pledge: LS.get('pledge', '') };
+let ac = null;
+function actx() {
+  if (!ac) { try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return null; } }
+  if (ac.state === 'suspended') ac.resume();
+  return ac;
+}
+function tone(f, dur, type, when, vol, slide) {
+  const c = actx(); if (!c || !S.sound) return;
+  const o = c.createOscillator(), g = c.createGain(), t = c.currentTime + (when || 0);
+  o.type = type || 'sine'; o.frequency.setValueAtTime(f, t);
+  if (slide) o.frequency.exponentialRampToValueAtTime(slide, t + dur);
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol || 0.2, t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  o.connect(g); g.connect(c.destination); o.start(t); o.stop(t + dur + 0.05);
+}
+function noise(dur, when, vol, freq) {
+  const c = actx(); if (!c || !S.sound) return;
+  const len = Math.floor(c.sampleRate * dur), buf = c.createBuffer(1, len, c.sampleRate), d = buf.getChannelData(0);
+  for (let i = 0; i < len; i++) d[i] = (rnd() * 2 - 1) * (1 - i / len);
+  const src = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(), t = c.currentTime + (when || 0);
+  f.type = 'bandpass'; f.frequency.value = freq || 800; f.Q.value = 0.8; g.gain.value = vol || 0.4;
+  src.buffer = buf; src.connect(f); f.connect(g); g.connect(c.destination); src.start(t);
+}
+const SFX = {
+  ding() { tone(988, 0.14, 'sine', 0, 0.22); tone(1480, 0.35, 'sine', 0.11, 0.2); },
+  ppuung() { tone(260, 0.55, 'sawtooth', 0, 0.1, 70); tone(130, 0.5, 'square', 0.05, 0.05, 60); },
+  cough() { noise(0.13, 0, 0.5, 900); noise(0.16, 0.22, 0.45, 700); },
+  click() { tone(640, 0.05, 'square', 0, 0.04); },
+  tick() { tone(1100, 0.05, 'square', 0, 0.05); },
+  fanfare() { [523, 659, 784, 1047].forEach((f, i) => tone(f, 0.22, 'triangle', i * 0.13, 0.16)); },
+  sad() { [392, 349, 330].forEach((f, i) => tone(f, 0.25, 'triangle', i * 0.18, 0.12)); }
+};
+
+/* ---------- 읽어 주기 ---------- */
+let speakText = '';
+function speak(text) {
+  try {
+    const ss = window.speechSynthesis; if (!ss || !text) return;
+    ss.cancel();
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = 'ko-KR'; u.rate = 0.95;
+    const v = ss.getVoices().find(x => /^ko/i.test(x.lang)); if (v) u.voice = v;
+    ss.speak(u);
+  } catch (e) {}
+}
+
+/* ---------- 주인공 ---------- */
+const ME = LS.get('me', null) || { name: '', hair: HAIR_COLORS[0], shirt: SHIRT_COLORS[0], hairStyle: 0 };
+
+/* ---------- 상태 표시줄 (이모지는 여기에서만) ---------- */
+let G = null;
+function renderBar() {
+  const place = G && G.cur ? PLACES[G.cur.place] : null;
+  const tl = G && G.timer ? Math.ceil(G.tLeft) : '-';
+  const health = G ? classHealth() : 100;
+  const risk = G ? pct(riskNow()) : 0;
+  bar.innerHTML =
+    `<div class="bar-items">` +
+    `<span class="bi" title="장소">📍${place ? place.icon + ' ' + place.name : '세균 막기 대작전'}</span>` +
+    `<span class="bi" title="남은 시간">⏱️ ${tl}</span>` +
+    `<span class="bi" title="점수">⭐ ${G ? G.score : 0}</span>` +
+    `<span class="bi" title="반 건강 게이지">💚 <span class="gauge"><i style="width:${health}%"></i></span> ${health}%</span>` +
+    `<span class="bi" title="내 감염 위험도">🛡️ ${risk}%</span>` +
+    `</div><div class="bar-btns">` +
+    `<button class="bb" id="bRead" title="상황 읽어 주기">🗣️ 읽기</button>` +
+    `<button class="bb" id="bSound" title="소리 켜기/끄기">${S.sound ? '🔊' : '🔇'} 소리</button>` +
+    `<button class="bb" id="bHome" title="처음으로">🏠 처음</button></div>` +
+    `<div class="tbar ${G && G.timer && G.tLeft <= 3 ? 'danger' : ''}"><i style="width:${G && G.timer ? (G.tLeft / G.tMax) * 100 : 0}%"></i></div>`;
+  $('#bRead').onclick = () => speak(speakText);
+  $('#bSound').onclick = () => { S.sound = !S.sound; LS.set('sound', S.sound); renderBar(); if (S.sound) SFX.click(); };
+  $('#bHome').onclick = () => { stopTimer(); try { speechSynthesis.cancel(); } catch (e) {} G = null; chapterScreen(); };
+}
+function updateTimerBar() {
+  const t = $('.tbar', bar); if (!t) return renderBar();
+  t.firstChild.style.width = (G.tLeft / G.tMax) * 100 + '%';
+  t.classList.toggle('danger', G.tLeft <= 3);
+  const items = bar.querySelectorAll('.bi'); if (items[1]) items[1].textContent = '⏱️ ' + Math.ceil(G.tLeft);
+}
+
+/* ---------- 반 친구 ---------- */
+const SEAT_COLS = 5, ME_SEAT = 12, PARTNER_SEAT = 13;
+function makeFriends() {
+  const traits = shuffle([].concat(Array(8).fill('good'), Array(10).fill('some'), Array(6).fill('poor')));
+  const names = shuffle(FRIEND_NAMES);
+  const seats = shuffle([...Array(25).keys()].filter(i => i !== ME_SEAT && i !== PARTNER_SEAT));
+  seats.unshift(PARTNER_SEAT);
+  return names.slice(0, 24).map((n, i) => ({
+    name: n, trait: traits[i], seat: seats[i], state: 'healthy',
+    hair: HAIR_COLORS[Math.floor(rnd() * HAIR_COLORS.length)],
+    shirt: SHIRT_COLORS[Math.floor(rnd() * SHIRT_COLORS.length)],
+    hairStyle: Math.floor(rnd() * 6)
+  }));
+}
+const TRAIT = { good: 0.4, some: 1, poor: 1.8 };
+const GO_HOME = { good: 0.6, some: 0.35, poor: 0.15 };
+function neighbors(seat) {
+  const r = Math.floor(seat / SEAT_COLS), c = seat % SEAT_COLS, out = [];
+  for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) {
+    if (!dr && !dc) continue; const rr = r + dr, cc = c + dc;
+    if (rr >= 0 && rr < 5 && cc >= 0 && cc < SEAT_COLS) out.push(rr * SEAT_COLS + cc);
+  }
+  return out;
+}
+const atSchool = f => f.state !== 'home';
+const isSick = f => f.state === 'sick' || f.state === 'home';
+function sickAround(seat) {
+  const ns = neighbors(seat);
+  return G.friends.filter(f => ns.includes(f.seat) && f.state === 'sick').length + (ns.includes(ME_SEAT) && G.me === 'sick' ? 1 : 0);
+}
+function classHealth() {
+  if (!G) return 100;
+  if (G.solo) return Math.round(100 * (G.answered ? G.correct / G.answered : 1));
+  const sick = G.friends.filter(isSick).length + (G.me === 'sick' ? 1 : 0);
+  return Math.round(100 * (25 - sick) / 25);
+}
+function partner() { return G.friends.find(f => f.seat === PARTNER_SEAT); }
+
+/* 위험도 = 주변 아픈 친구 수 + 환기 상태 + 병의 퍼지는 힘 - 내 예방 행동 점수 → 걸릴 확률 */
+function infectionP(fc) {
+  const near = G.solo ? 0 : sickAround(ME_SEAT);
+  const spread = G.spread;
+  let p = 0.07 + 0.015 * near + (G.vent || G.solo ? 0 : 0.02) + (1 - fc) * (0.28 + 0.11 * spread + 0.03 * near);
+  p = clamp(p, 0.06, 0.92);
+  if (fc >= 1) p = Math.min(p, 0.1);
+  return p;
+}
+function riskNow() { return infectionP(G.answered ? G.correct / G.answered : 1); }
+
+/* 상황 하나가 끝날 때 친구들이 확률적으로 걸리거나 낫는다 */
+function stepFriends(outcome, sit) {
+  if (G.solo) return { gotSick: [], healed: [] };
+  const gotSick = [], healed = [];
+  const classWide = ['비말', '공기', '침'].includes(sit.route);
+  /* 내가 안 지키면: 짝꿍·가까운 친구·반 친구 몇 명이 바로 아파질 수 있다 (잘 안 지키는 친구일수록 잘 걸림) */
+  if (outcome !== 'good' && G.phase === 'day') {
+    const p = partner();
+    if (p && (p.state === 'healthy' || p.state === 'worried') && rnd() < 0.3 * TRAIT[p.trait] + 0.1) { p.state = 'sick'; gotSick.push(p); }
+    const n = (classWide ? 2 : 1) + (rnd() < 0.5 ? 1 : 0);
+    shuffle(G.friends.filter(f => f.state === 'healthy' || f.state === 'worried')).slice(0, n + 2)
+      .forEach(f => { if (gotSick.length < n + 1 && rnd() < clamp(0.55 * TRAIT[f.trait], 0, 0.9)) { f.state = 'sick'; gotSick.push(f); } });
+  }
+  const extraTargets = outcome !== 'good' ? shuffle(G.friends.filter(f => f.state === 'healthy')).slice(0, classWide ? 2 : 1) : [];
+  G.friends.forEach(f => {
+    const t = TRAIT[f.trait];
+    let ex = G.spread * 0.022 * t * (1 + 0.6 * sickAround(f.seat)) * (G.vent ? 0.6 : 1);
+    if (f.seat === PARTNER_SEAT) ex += outcome === 'good' ? -ex * 0.5 : 0.15 * t;
+    if (extraTargets.includes(f)) ex += 0.08 * t;
+    if (G.flags.sickGo && f.seat === PARTNER_SEAT) ex += 0.2;
+    if (f.boost) { ex += f.boost; f.boost = 0; }
+    const r = rnd();
+    if (f.state === 'healthy') { if (r < ex) f.state = 'worried'; }
+    else if (f.state === 'worried') { if (r < ex * 3 + 0.12) { f.state = 'sick'; gotSick.push(f); } else if (r > 0.7) f.state = 'healthy'; }
+    else if (f.state === 'sick') { if (r < GO_HOME[f.trait]) f.state = 'home'; }
+    else if (f.state === 'home') { if (r < 0.12) { f.state = 'healthy'; healed.push(f); } }
+  });
+  /* 내 정답 덕분에 지켜 낸 친구 (안 지켰다면 걸렸을 친구) */
+  if (outcome === 'good') {
+    const cand = [partner()].concat(shuffle(G.friends.filter(f => f.state === 'healthy')).slice(0, classWide ? 2 : 1));
+    cand.forEach(f => { if (f && f.state !== 'sick' && f.state !== 'home' && rnd() < 0.15 * TRAIT[f.trait] + 0.1) G.saved++; });
+  }
+  return { gotSick, healed };
+}
+
+/* ---------- 화면: 시작 ---------- */
+function startScreen() {
+  G = null; renderBar();
+  const styles = ['짧은 머리', '단발', '양갈래', '뾰족 머리', '포니테일', '곱슬'];
+  app.innerHTML = `
+  <section class="card start">
+    <h1>${esc(GAME_TITLE)}</h1>
+    <ol class="howto">
+      <li>하루 동안 생기는 상황에서 알맞은 행동을 골라요.</li>
+      <li>시간이 점점 줄어요. 빨리 고를수록 점수가 높아요.</li>
+      <li>내 행동이 짝꿍, 우리 반, 학교까지 퍼져요. 우리 반을 지켜요!</li>
+    </ol>
+    <div class="maker">
+      <div class="preview" id="pv"></div>
+      <div class="opts">
+        <label class="lbl">내 이름 <input id="nm" maxlength="8" placeholder="이름을 써요" value="${esc(ME.name)}"></label>
+        <div class="lbl">머리 색</div><div class="sw" id="swH">${HAIR_COLORS.map(c => `<button class="dot ${c === ME.hair ? 'on' : ''}" data-c="${c}" style="background:${c}" aria-label="머리 색"></button>`).join('')}</div>
+        <div class="lbl">옷 색</div><div class="sw" id="swS">${SHIRT_COLORS.map(c => `<button class="dot ${c === ME.shirt ? 'on' : ''}" data-c="${c}" style="background:${c}" aria-label="옷 색"></button>`).join('')}</div>
+        <div class="lbl">머리 모양</div><div class="sw" id="swY">${styles.map((s, i) => `<button class="pill ${i === ME.hairStyle ? 'on' : ''}" data-i="${i}">${s}</button>`).join('')}</div>
+      </div>
+    </div>
+    <button class="big go" id="go">시작하기</button>
+  </section>`;
+  const pv = () => { $('#pv').innerHTML = art.char({ size: 200, hair: ME.hair, shirt: ME.shirt, hairStyle: ME.hairStyle, face: 'happy' }); };
+  pv();
+  const pick = (id, fn) => $(id).addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; [...$(id).children].forEach(x => x.classList.remove('on')); b.classList.add('on'); fn(b); SFX.click(); pv(); });
+  pick('#swH', b => ME.hair = b.dataset.c);
+  pick('#swS', b => ME.shirt = b.dataset.c);
+  pick('#swY', b => ME.hairStyle = +b.dataset.i);
+  $('#go').onclick = () => {
+    const n = $('#nm').value.trim();
+    if (!n) { $('#nm').focus(); $('#nm').classList.add('shake'); setTimeout(() => $('#nm').classList.remove('shake'), 500); return; }
+    ME.name = n; LS.set('me', ME); actx(); SFX.fanfare(); chapterScreen();
+  };
+}
+
+/* ---------- 화면: 챕터 고르기 ---------- */
+function chapterScreen() {
+  G = null; renderBar(); speakText = '챕터를 골라요.';
+  const allDone = DISEASES.every(d => S.cleared.includes(d.key));
+  app.innerHTML = `
+  <section class="card">
+    <h2>${esc(ME.name)}의 하루를 골라요</h2>
+    <div class="chapters">
+      ${DISEASES.map((d, i) => `
+        <button class="chap ${S.cleared.includes(d.key) ? 'done' : ''}" data-i="${i}">
+          <span class="cg">${art.germ(d.germ, { size: 80 })}</span>
+          <span class="cn">챕터 ${i + 1}</span><b>${esc(d.name)}</b>
+          <span class="cs">${S.cleared.includes(d.key) ? '완료' : '도전'}</span>
+        </button>`).join('')}
+      <button class="chap mix ${allDone ? '' : 'locked'}" id="mix">
+        <span class="cg">${art.germ('cold', { size: 48 })}${art.germ('flu', { size: 48 })}${art.germ('food', { size: 48 })}</span>
+        <span class="cn">마지막</span><b>종합 챌린지</b>
+        <span class="cs">${allDone ? '도전' : '7챕터를 모두 끝내면 열려요'}</span>
+      </button>
+    </div>
+    <div class="row">
+      <button class="mid" id="dogam">병 도감 보기 (${S.cleared.length}/${DISEASES.length})</button>
+      <button class="mid ghost" id="remake">캐릭터 다시 꾸미기</button>
+    </div>
+    
+  </section>`;
+  app.querySelectorAll('.chap[data-i]').forEach(b => b.onclick = () => { SFX.click(); introScreen(DISEASES[+b.dataset.i]); });
+  $('#mix').onclick = () => { if (!allDone) { SFX.ppuung(); return; } SFX.click(); startDay(null); };
+  $('#dogam').onclick = () => { SFX.click(); dogamScreen(); };
+  $('#remake').onclick = () => startScreen();
+  if ($('#teacher')) $('#teacher').onclick = () => { if (confirm('종합 챌린지를 지금 열까요? (모든 챕터를 끝낸 것으로 표시돼요)')) { S.cleared = DISEASES.map(d => d.key); LS.set('cleared', S.cleared); chapterScreen(); } };
+}
+
+/* ---------- 화면: 병 도감 ---------- */
+function dogamScreen() {
+  renderBar(); speakText = '병 도감이에요.';
+  app.innerHTML = `
+  <section class="card">
+    <h2>병 도감</h2>
+    <div class="dogam">
+      ${DISEASES.map(d => S.cleared.includes(d.key) ? cardHTML(d) : `
+        <div class="dcard locked"><div class="dg">${art.germ(d.germ, { size: 110 })}</div><b>아직 못 모았어요</b><p>${esc(d.name)} 챕터를 끝내면 모아요.</p></div>`).join('')}
+    </div>
+    <button class="mid" id="back">챕터 고르기로</button>
+  </section>`;
+  $('#back').onclick = () => chapterScreen();
+}
+function cardHTML(d) {
+  return `<div class="dcard"><div class="dg">${art.germ(d.germ, { size: 110 })}</div>
+    <b>${esc(d.name)}</b>
+    <dl><dt>증상</dt><dd>${esc(d.symptom)}</dd><dt>경로</dt><dd>${esc(d.routes)}</dd>
+    <dt>예방법</dt><dd>${d.prevent.map(esc).join('<br>')}</dd></dl>${d.note ? `<p class="dnote">${esc(d.note)}</p>` : ''}</div>`;
+}
+
+/* ---------- 화면: 챕터 도입 (+ 도입 퀴즈) ---------- */
+function introScreen(d) {
+  renderBar();
+  speakText = `${d.name}. 주로 ${d.routes}(으)로 퍼져요. ${d.symptom}. ${d.note || ''}`;
+  app.innerHTML = `
+  <section class="card intro">
+    <div class="ig">${art.germ(d.germ, { size: 160 })}</div>
+    <h2>${esc(d.name)}</h2>
+    <dl class="facts"><dt>이렇게 퍼져요</dt><dd>${esc(d.routes)}</dd><dt>이런 증상</dt><dd>${esc(d.symptom)}</dd></dl>
+    ${d.note ? `<p class="note big">${esc(d.note)}</p>` : ''}
+    <div id="quiz"></div>
+    <button class="big go" id="go" ${d.intro ? 'hidden' : ''}>하루 시작!</button>
+  </section>`;
+  $('#go').onclick = () => { SFX.click(); startDay(d); };
+  if (d.intro) {
+    const q = d.intro;
+    speakText = q.q + ' ' + q.choices.map(c => c[0]).join('. ');
+    $('#quiz').innerHTML = `<div class="quiz"><p class="qtext">${esc(q.q)}</p><div class="choices">${q.choices.map((c, i) => `<button class="choice" data-i="${i}">${esc(c[0])}</button>`).join('')}</div><div id="qr"></div></div>`;
+    $('#quiz').querySelectorAll('.choice').forEach(b => b.onclick = () => {
+      const ok = q.choices[+b.dataset.i][1] === '정답';
+      $('#quiz').querySelectorAll('.choice').forEach(x => { x.disabled = true; if (q.choices[+x.dataset.i][1] === '정답') x.classList.add('right'); });
+      if (!ok) b.classList.add('wrong');
+      ok ? SFX.ding() : SFX.ppuung();
+      $('#qr').innerHTML = `<p class="fb ${ok ? 'ok' : 'no'}">${ok ? '맞았어요!' : '앗! 다음엔 이렇게 생각해 볼까?'}</p><p class="why">${esc(q.why)}</p>`;
+      speak(q.why);
+      $('#go').hidden = false;
+    });
+  }
+}
+
+/* ---------- 하루 시작 ---------- */
+const MIX_ORDER = ['home', 'road', 'class', 'break|gym', 'class', 'lunch', 'leave', 'night'];
+function startDay(d) {
+  let list, spread, time, solo = false, germ;
+  if (d) { list = d.situations.map(s => Object.assign({ germ: d.germ, dkey: d.key }, s)); spread = d.spread; time = d.time; solo = !!d.solo; }
+  else {
+    const pool = [];
+    DISEASES.forEach(x => x.situations.forEach(s => pool.push(Object.assign({ germ: x.germ, dkey: x.key }, s))));
+    const used = new Set();
+    list = MIX_ORDER.map(p => {
+      const cand = shuffle(pool.filter(s => p.split('|').includes(s.place) && !used.has(s)));
+      const pick = cand[0]; used.add(pick); return pick;
+    }).filter(Boolean);
+    spread = 2; time = [14, 6];
+  }
+  G = {
+    d, mode: d ? 'chapter' : 'mix', list, i: 0, spread, time, solo,
+    score: 0, correct: 0, answered: 0, wrongs: [], saved: 0,
+    friends: makeFriends(), me: 'healthy', vent: false, flags: {}, banner: '',
+    timer: null, tLeft: 0, tMax: 1, cur: null, phase: 'day', dayCorrect: 0, dayAnswered: 0
+  };
+  if (!solo) {
+    const poorFirst = shuffle(G.friends.filter(f => f.seat !== PARTNER_SEAT)).sort((a, b) => TRAIT[b.trait] - TRAIT[a.trait] + (rnd() - 0.5) * 1.5);
+    poorFirst[0].state = 'sick'; poorFirst[1].state = 'worried';
+    if (spread >= 3) poorFirst[2].state = 'sick';
+  }
+  nextSituation();
+}
+
+function nextSituation() {
+  if (G.i >= G.list.length) return G.phase === 'day' ? dayEnd() : sickDayEnd();
+  const sit = G.cur = G.list[G.i];
+  const n = G.list.length;
+  const [a, b] = G.phase === 'day' ? G.time : [G.time[1] + 4, G.time[1]];
+  G.tMax = Math.max(3, a - (a - b) * (n > 1 ? G.i / (n - 1) : 0));
+  G.tLeft = G.tMax;
+  renderPlay(sit);
+}
+
+/* ---------- 화면: 상황 ---------- */
+function heroFace(sit) {
+  if (G.me === 'sick' || G.phase === 'sick') return 'sick';
+  return sit.face || 'happy';
+}
+function renderPlay(sit) {
+  renderBar();
+  const place = PLACES[sit.place];
+  const choices = shuffle(sit.choices.map((c, idx) => ({ text: c[0], motion: c[1], mark: c[2] || '', idx })));
+  /* 친구 행동 한 줄 (성향은 숨기고 행동으로만) */
+  let note = '';
+  if (!G.solo && G.phase === 'day' && !['home', 'night'].includes(sit.place)) {
+    const r = rnd();
+    const poor = shuffle(G.friends.filter(f => f.trait === 'poor' && atSchool(f)))[0];
+    const good = shuffle(G.friends.filter(f => f.trait === 'good' && atSchool(f)))[0];
+    if (r < 0.45 && poor) { note = `${poor.name} 친구가 ${FRIEND_BAD_ACTS[Math.floor(rnd() * FRIEND_BAD_ACTS.length)]}`; poor.boost = 0.12; }
+    else if (r < 0.65 && good) note = `${good.name} 친구는 ${FRIEND_GOOD_ACTS[Math.floor(rnd() * FRIEND_GOOD_ACTS.length)]}`;
+  }
+  const banner = G.banner; G.banner = '';
+  app.innerHTML = `
+  <div class="play">
+    <div class="main">
+      <div class="stage" id="stage">
+        <div class="scene">${art.scene(place.scene)}</div>
+        ${sit.route !== '' && !(G.solo && sit.route === '튼튼') ? `<div class="germ-tease">${art.germ(sit.germ, { size: 90, state: 'tease' })}</div>` : ''}
+        <div class="hero" id="hero">${heroSVG(heroFace(sit))}</div>
+        <div class="stepno">${G.phase === 'sick' ? '아픈 나 ' : ''}${G.i + 1} / ${G.list.length}</div>
+      </div>
+      ${banner ? `<div class="banner">${esc(banner)}</div>` : ''}
+      <div class="qbox" id="qbox">
+        <p class="qtext">${esc(sit.text)}</p>
+        ${note ? `<p class="fnote">${esc(note)}</p>` : ''}
+        <div class="choices">${choices.map(c => `<button class="choice" data-i="${c.idx}">${esc(c.text)}</button>`).join('')}</div>
+      </div>
+    </div>
+    <aside class="classroom" id="room">${roomHTML()}</aside>
+  </div>`;
+  speakText = sit.text + '. ' + choices.map((c, i) => `${i + 1}번, ${c.text}`).join('. ');
+  app.querySelectorAll('.choice').forEach(b => b.onclick = () => answer(sit, +b.dataset.i));
+  startTimer(() => answer(sit, -1));
+}
+function heroSVG(face, extra) {
+  return art.char(Object.assign({ size: 170, hair: ME.hair, shirt: ME.shirt, hairStyle: ME.hairStyle, face, label: ME.name }, extra || {}));
+}
+function roomHTML() {
+  const seats = [];
+  for (let s = 0; s < 25; s++) {
+    let inner;
+    if (s === ME_SEAT) {
+      const face = G.phase === 'sick' ? 'absent' : (G.me === 'sick' ? 'sick' : (G.me === 'worried' ? 'worried' : 'happy'));
+      inner = art.char({ size: 62, hair: ME.hair, shirt: ME.shirt, hairStyle: ME.hairStyle, face, anim: false }) + `<span class="sn me">${esc(ME.name)}</span>`;
+    } else {
+      const f = G.friends.find(x => x.seat === s);
+      const face = { healthy: 'happy', worried: 'worried', sick: 'sick', home: 'absent' }[f.state];
+      inner = art.char({ size: 62, hair: f.hair, shirt: f.shirt, hairStyle: f.hairStyle, face, anim: false }) + `<span class="sn">${esc(f.name)}</span>`;
+    }
+    seats.push(`<div class="seat ${s === ME_SEAT ? 'mine' : ''} ${s === PARTNER_SEAT ? 'pair' : ''}" data-s="${s}">${inner}</div>`);
+  }
+  const sick = G.friends.filter(f => f.state === 'sick').length, home = G.friends.filter(f => f.state === 'home').length;
+  return `<div class="room-head"><b>우리 반</b><span class="win">${art.win(G.vent)}</span></div>
+    <div class="seats">${seats.join('')}</div>
+    <p class="room-foot">아픈 친구 ${sick}명 · 집에서 쉬는 친구 ${home}명${G.vent ? ' · 창문 열림' : ''}</p>`;
+}
+
+/* ---------- 타이머 ---------- */
+let lastTick = 0;
+function startTimer(onEnd) {
+  stopTimer();
+  let last = Date.now(); lastTick = Math.ceil(G.tLeft);
+  G.timer = true;
+  G.iv = setInterval(() => {
+    if (!G || !G.timer) return;
+    const now = Date.now();
+    G.tLeft = Math.max(0, G.tLeft - (now - last) / 1000); last = now;
+    updateTimerBar();
+    const c = Math.ceil(G.tLeft);
+    if (c !== lastTick) { lastTick = c; if (c <= 3 && c > 0) SFX.tick(); }
+    if (G.tLeft <= 0) { stopTimer(); onEnd(); }
+  }, 100);
+}
+function stopTimer() { if (G) { G.timer = null; if (G.iv) { clearInterval(G.iv); G.iv = null; } } }
+
+/* ---------- 고른 뒤: 모션 → 나비효과 4칸 ---------- */
+async function answer(sit, idx) {
+  if (G.locked) return; G.locked = true;
+  const remaining = G.tLeft;
+  stopTimer();
+  try { speechSynthesis.cancel(); } catch (e) {}
+  const btns = app.querySelectorAll('.choice');
+  btns.forEach(b => { b.disabled = true; const c = sit.choices[+b.dataset.i]; if (c[2] === '정답') b.classList.add('right'); });
+  const picked = idx >= 0 ? sit.choices[idx] : null;
+  const ok = picked && picked[2] === '정답';
+  const outcome = idx < 0 ? 'timeout' : (ok ? 'good' : 'bad');
+  if (picked && !ok) app.querySelector(`.choice[data-i="${idx}"]`).classList.add('wrong');
+  const right = sit.choices.find(c => c[2] === '정답');
+
+  G.answered++;
+  let gained = 0;
+  if (ok) { G.correct++; gained = 100 + Math.ceil(remaining) * 10; G.score += gained; }
+  else G.wrongs.push({ place: sit.place, text: sit.text, right: right[0], timeout: idx < 0 });
+  if (picked && picked[2] === '아픈데등교') { G.flags.sickGo = true; G.me = 'sick'; }
+  if (ok && right[1] === 'ventilate' && !['home', 'night', 'sickhome'].includes(sit.place)) G.vent = true;
+  renderBar();
+
+  /* 주인공 모션 */
+  const hero = $('#hero');
+  if (outcome === 'timeout') { hero.innerHTML = heroSVG('dizzy'); SFX.ppuung(); await art.play(hero, 'dizzy', { good: false, germ: sit.germ }); }
+  else {
+    const motion = picked[1];
+    if (motion === 'cough') SFX.cough();
+    await art.play(hero, motion, { good: ok, germ: sit.germ });
+    hero.innerHTML = heroSVG(ok ? 'cheer' : 'oops');
+    if (ok) { SFX.ding(); art.sparkle(hero); } else SFX.ppuung();
+  }
+
+  /* 친구들 변화 */
+  const ch = stepFriends(outcome, sit);
+  if (G.me === 'healthy' && !G.solo && outcome !== 'good' && rnd() < 0.5) G.me = 'worried';
+  if (G.me === 'worried' && outcome === 'good' && rnd() < 0.5) G.me = 'healthy';
+
+  /* 다음 상황에 붙는 변화 (나비효과) */
+  if (ok && right[1] === 'ventilate' && G.vent) G.banner = '교실 공기가 상쾌해요! 환기 보너스 +50점';
+  if (G.flags.sickGo && sit.place === 'lunch' && !G.flags.partnerNotice && !G.solo) {
+    const p = partner(); if (p && p.state !== 'home') p.state = 'sick';
+    G.flags.partnerNotice = true; G.banner = '짝꿍도 열이 나기 시작했어요. 아침에 아픈 채로 등교했기 때문이에요.';
+  }
+  if (G.banner.indexOf('환기 보너스') === 0 || G.banner.indexOf('교실 공기') === 0) G.score += 50;
+  if (ch.healed.length) G.healedNote = `${ch.healed.map(f => f.name).join(', ')} 친구가 다 나아서 돌아왔어요!`;
+
+  showChain(sit, outcome, picked, right, gained, ch);
+}
+
+function stepLabels(sit) {
+  if (G.solo) return ['나', '어른께', '병원', '예방 접종'];
+  const fam = ['home', 'night', 'sickhome'].includes(sit.place);
+  return ['나', fam ? '가족' : '짝꿍', '우리 반', '학교'];
+}
+async function showChain(sit, outcome, picked, right, gained, ch) {
+  const good = outcome === 'good';
+  const lines = good ? sit.good.slice() : sit.bad.slice();
+  if (outcome === 'timeout') lines[0] = '머뭇거리는 사이 세균이 먼저 움직였어요!';
+  const labels = stepLabels(sit);
+  const blame = picked && picked[2] === '탓하기';
+  const head = good ? `잘했어요! +${gained}점` : (outcome === 'timeout' ? '시간이 끝났어요' : '앗! 다음엔 이렇게 해 볼까?');
+  const qb = $('#qbox');
+  qb.innerHTML = `
+    <p class="fb ${good ? 'ok' : 'no'}">${head}</p>
+    <div class="chain">${labels.map((l, i) => `<div class="cell" data-k="${i}"><span class="cl">${l}</span><div class="cp"></div><p class="ct"></p></div>`).join('<span class="arrow"></span>')}</div>
+    <div class="after" hidden>
+      ${sit.route ? `<span class="route">감염 경로: ${esc(sit.route)}</span>` : ''}
+      <p class="why"><b>왜 그럴까요?</b> ${esc(sit.why)}</p>
+      ${!good ? `<p class="rightans">올바른 행동: <b>${esc(right[0])}</b></p>` : ''}
+      ${blame ? `<p class="kind">누구나 걸릴 수 있어요. 아픈 친구는 탓하지 말고 응원해요.</p>` : ''}
+      ${ch.gotSick.length ? `<p class="small">${ch.gotSick.map(f => f.name).join(', ')} 친구가 아파졌어요.</p>` : ''}
+      ${G.healedNote ? `<p class="small heal">${esc(G.healedNote)}</p>` : ''}
+      <button class="big go" id="next">다음</button>
+    </div>`;
+  G.healedNote = '';
+  speakText = head + '. ' + lines.join('. ') + '. ' + sit.why;
+  const cells = qb.querySelectorAll('.cell');
+  const meLook = { hair: ME.hair, shirt: ME.shirt, hairStyle: ME.hairStyle };
+  for (let k = 0; k < 4; k++) {
+    const c = cells[k];
+    c.querySelector('.cp').innerHTML = art.chain(k, { good, me: meLook, germ: sit.germ, family: labels[1] === '가족', solo: G.solo });
+    c.querySelector('.ct').textContent = lines[k];
+    c.classList.add('show');
+    if (k > 0 && k < 3 && !G.solo) art.play(c.querySelector('.cp'), good ? 'blocked' : 'spread', { good, germ: sit.germ });
+    if (k === 3 && good) art.sparkle(c);
+    await wait(800);
+  }
+  /* 친구를 지켜 냈을 때 하이파이브 */
+  if (good && !G.solo && labels[1] === '짝꿍') art.play($('#hero'), 'highfive', { good: true });
+  $('#room').innerHTML = roomHTML();
+  qb.querySelector('.after').hidden = false;
+  if (!good) speak('올바른 행동은, ' + right[0]);
+  $('#next').onclick = () => { SFX.click(); G.locked = false; G.i++; nextSituation(); };
+}
+
+/* ---------- 하루 끝: 걸렸는지 굴리기 ---------- */
+function dayEnd() {
+  stopTimer(); G.cur = null; renderBar();
+  const fc = G.answered ? G.correct / G.answered : 1;
+  const pAct = infectionP(fc), pNone = infectionP(0);
+  const infected = G.flags.sickGo || rnd() < pAct;
+  G.dayHealth = classHealth(); G.dayCorrect = G.correct; G.dayAnswered = G.answered; G.infected = infected; G.pAct = pAct; G.pNone = pNone;
+  if (infected) G.me = 'sick';
+  let msg, face;
+  if (G.flags.sickGo) { msg = '아픈 몸으로 학교에 가서 더 오래 아팠어요. 아플 때는 쉬는 것이 나와 친구를 지키는 방법이에요.'; face = 'sick'; }
+  else if (infected && fc >= 0.7) { msg = '잘 지켰는데도 걸릴 수 있어요. 하지만 지킨 덕분에 덜 아프고 빨리 나았어요!'; face = 'sick'; }
+  else if (infected) { msg = G.solo ? '상처로 병원체가 들어왔어요. 병원에서 치료받고 푹 쉬었어요.' : '감염병에 걸렸어요. 내일은 다른 사람에게 옮기지 않는 하루를 보내 봐요.'; face = 'sick'; }
+  else if (fc < 0.6) { msg = '오늘은 운 좋게 안 걸렸어요. 하지만 수칙을 안 지키면 걸릴 확률이 아주 높아요!'; face = 'worried'; }
+  else { msg = '오늘은 건강하게 지켜 냈어요!'; face = 'cheer'; }
+  speakText = msg;
+  const goSick = infected && !G.solo;
+  app.innerHTML = `
+  <section class="card dayend">
+    <h2>하루가 끝났어요</h2>
+    <div class="hero hb" id="hero">${heroSVG(face)}</div>
+    <p class="msg">${esc(msg)}</p>
+    <div class="bars">
+      <div class="brow"><span>안 지켰다면 걸릴 확률</span><div class="bt"><i class="bad" style="width:0" data-w="${pct(pNone)}"></i></div><b>${pct(pNone)}%</b></div>
+      <div class="brow"><span>${esc(ME.name)}처럼 지켜서</span><div class="bt"><i class="good" style="width:0" data-w="${pct(pAct)}"></i></div><b>${pct(pAct)}%</b></div>
+    </div>
+    <p class="small">수칙을 다 지켜도 걸릴 확률이 조금은 남아 있어요. 하지만 잘 지킬수록 확 줄어들어요.</p>
+    <button class="big go" id="next">${goSick ? '다음 날: 아픈 나' : '오늘의 기록 보기'}</button>
+  </section>`;
+  requestAnimationFrame(() => app.querySelectorAll('.bt i').forEach(i => i.style.width = i.dataset.w + '%'));
+  if (!infected) { SFX.fanfare(); art.sparkle($('#hero')); } else if (fc >= 0.7) { art.sparkle($('#hero')); }
+  speak(msg);
+  $('#next').onclick = () => {
+    SFX.click();
+    if (goSick) {
+      const d = G.d || DISEASES.find(x => x.key === (G.list.find(s => s.dkey !== 'tetanus') || {}).dkey) || DISEASES[0];
+      G.phase = 'sick'; G.i = 0; G.flags.sickGo = false;
+      G.list = SICK_DAY_COMMON.concat(d.sickDay || []).map(s => Object.assign({ germ: d.germ, dkey: d.key }, s));
+      sickIntro(d);
+    } else recordScreen();
+  };
+}
+function sickIntro(d) {
+  renderBar();
+  const t = '다음 날 아침이에요. 오늘의 목표는 다른 사람에게 옮기지 않기예요!';
+  speakText = t;
+  app.innerHTML = `<section class="card intro"><div class="hero hb">${heroSVG('resting')}</div>
+    <h2>아픈 나</h2><p class="msg">${t}</p><button class="big go" id="go">시작</button></section>`;
+  speak(t);
+  $('#go').onclick = () => { SFX.click(); nextSituation(); };
+}
+async function sickDayEnd() {
+  const sickN = G.answered - G.dayAnswered, sickGood = G.correct - G.dayCorrect;
+  stopTimer(); G.cur = null; G.me = 'healthy';
+  G.friends.forEach(f => { if (f.state === 'home' && rnd() < 0.4) f.state = 'healthy'; });
+  renderBar();
+  app.innerHTML = `<section class="card intro"><div class="hero hb" id="hero">${heroSVG('happy')}</div>
+    <h2>다 나았어요!</h2><p class="msg">${sickGood >= sickN / 2 ? '푹 쉬고 옮기지 않으려고 애쓴 덕분에 건강해졌어요.' : '다 나았지만, 가족에게 옮을 뻔했어요. 다음엔 옮기지 않는 방법을 꼭 기억해요.'}</p><button class="big go" id="go">오늘의 기록 보기</button></section>`;
+  SFX.fanfare(); art.sparkle($('#hero'));
+  $('#go').onclick = () => { SFX.click(); recordScreen(); };
+}
+
+/* ---------- 오늘의 기록 + 엔딩 ---------- */
+function recordScreen() {
+  stopTimer(); G.cur = null; renderBar();
+  const health = G.dayHealth != null ? G.dayHealth : classHealth();
+  const level = health >= 80 ? 'great' : health >= 50 ? 'mid' : 'low';
+  const title = { great: '건강 지킴이 대장!', mid: '몇 명이 결석했어요', low: '다 같이 쉬어야 해요. 다시 도전!' }[level];
+  const sickCount = G.friends.filter(isSick).length;
+  let newCard = null;
+  if (G.d && !S.cleared.includes(G.d.key)) { S.cleared.push(G.d.key); LS.set('cleared', S.cleared); newCard = G.d; }
+  const allDoneNow = G.d && DISEASES.every(d => S.cleared.includes(d.key));
+  speakText = `${title}. 점수 ${G.score}점.`;
+  app.innerHTML = `
+  <section class="card record">
+    <div class="ending">${art.ending(level, { me: { hair: ME.hair, shirt: ME.shirt, hairStyle: ME.hairStyle } })}</div>
+    <h2 class="etitle ${level}">${title}</h2>
+    <h3>${esc(ME.name)}의 오늘의 기록</h3>
+    <div class="stats">
+      <div><span>점수</span><b>${G.score}</b></div>
+      <div><span>맞힌 상황</span><b>${G.correct} / ${G.answered}</b></div>
+      <div><span>나는</span><b>${G.infected ? '걸렸다가 나았어요' : '건강해요'}</b></div>
+      ${G.solo ? '' : `<div><span>아픈 친구</span><b>${sickCount}명</b></div>
+      <div><span>내 행동 덕분에 지켜 낸 친구</span><b>${G.saved}명</b></div>`}
+      <div><span>반 건강</span><b>${health}%</b></div>
+    </div>
+    ${G.wrongs.length ? `<h3>다시 기억해요</h3><ul class="wrongs">${G.wrongs.map(w => `<li><span class="wp">${esc(PLACES[w.place].name)}</span> ${esc(w.text)}${w.timeout ? ' (시간 초과)' : ''}<br><b>→ ${esc(w.right)}</b></li>`).join('')}</ul>` : '<p class="msg">틀린 상황이 하나도 없어요!</p>'}
+    ${newCard ? `<h3>새 도감 카드를 모았어요!</h3><div class="dogam one">${cardHTML(newCard)}</div>` : ''}
+    ${allDoneNow ? '<p class="banner">7챕터를 모두 끝냈어요! 종합 챌린지가 열렸어요.</p>' : ''}
+    <h3>나의 다짐 한 줄 쓰기</h3>
+    <div class="pledge"><input id="pl" maxlength="40" placeholder="예: 밥 먹기 전에는 비누로 손을 깨끗이 씻겠습니다." value="${esc(S.pledge)}"><button class="mid" id="plb">다짐하기</button></div>
+    <div id="plshow"></div>
+    <div class="row">
+      <button class="big" id="again">다시 도전</button>
+      <button class="big go" id="chap">챕터 고르기</button>
+      <button class="mid" id="dg">병 도감</button>
+    </div>
+  </section>`;
+  if (level === 'great') { SFX.fanfare(); art.confetti($('.ending')); } else if (level === 'low') SFX.sad();
+  speak(title);
+  const d = G.d;
+  $('#plb').onclick = () => {
+    const v = $('#pl').value.trim(); if (!v) return $('#pl').focus();
+    S.pledge = v; LS.set('pledge', v); SFX.ding();
+    $('#plshow').innerHTML = `<div class="pcard"><div class="pc">${heroSVG('fist', { size: 120 })}</div><p>${esc(ME.name)}의 다짐<br><b>${esc(v)}</b></p></div>`;
+    art.sparkle($('#plshow'));
+  };
+  $('#again').onclick = () => { SFX.click(); d ? introScreen(d) : startDay(null); };
+  $('#chap').onclick = () => { SFX.click(); chapterScreen(); };
+  $('#dg').onclick = () => { SFX.click(); dogamScreen(); };
+}
+
+/* ---------- 시작 ---------- */
+if (ME.name) chapterScreen(); else startScreen();
+window.__game = { get G() { return G; } };
+})();
+
+</script>
+</body>
+</html>
