@@ -170,7 +170,6 @@ textarea{width:100%;min-height:90px;font-size:24px;font-family:inherit;border-ra
     <div class="hi" data-tip="내 위험도: 내가 병에 걸릴 가능성이에요. 낮을수록 좋아요">🛡️ <span class="lab">내 위험도</span><span class="bar"><i id="b-risk"></i></span><span id="h-risk">낮음</span></div>
     <button class="hb" id="btn-sound" aria-label="소리 켜기 끄기">🔊</button>
     <button class="hb" id="btn-read">읽어 주기</button>
-    <button class="hb" id="btn-teacher">선생님</button>
   </div>
   <div id="stage">
     <canvas id="cv"></canvas>
@@ -2065,7 +2064,7 @@ const SIT = {}; SITUATIONS.forEach(function (s) { SIT[s.id] = s; });
 
 /* ---------- 설정(선생님 메뉴) ---------- */
 const SET = Object.assign({ timeMul: 1, sudden: true, joystick: true, grid: false, showTend: false, sound: true, className: '', unlockAll: false },
-  (function () { try { return JSON.parse(localStorage.getItem('sg_settings') || '{}'); } catch (e) { return {}; } })());
+  {});   // 선생님 메뉴를 없애서 늘 기본값으로 시작해요
 function saveSet() { try { localStorage.setItem('sg_settings', JSON.stringify(SET)); } catch (e) {} applyClassName(); }
 function applyClassName() { if (typeof ZONES !== 'undefined') { ZONES.classroom.name = ((SET.className || '').trim() || '우리 반') + ' 교실'; ZONES.hall.staticCanvas = null; } }
 function limitFor(kind, ch) {
@@ -3604,7 +3603,7 @@ function loadJSON(k, d) { try { return JSON.parse(localStorage.getItem(k) || '')
 function getStars(no) { return loadJSON('sg_stars', {})[no] || 0; }
 function saveStars(no, n) { const st = loadJSON('sg_stars', {}); if ((st[no] || 0) < n) { st[no] = n; try { localStorage.setItem('sg_stars', JSON.stringify(st)); } catch (e) {} } }
 function starText(n) { return '★★★'.slice(0, n) + '☆☆☆'.slice(0, 3 - n); }
-function chapterOpen(no) { return SET.unlockAll || no === 1 || getStars(no - 1) > 0; }
+function chapterOpen(no) { return true; }   // 수업에서 그날 챕터를 바로 고를 수 있게 모두 열어 둬요
 function badgeLevel() { let all = true, gold = true; CHAPTERS.forEach(function (c) { const n = getStars(c.no); if (!n) all = false; if (n < 3) gold = false; }); return gold ? 2 : all ? 1 : 0; }
 function saveRecord(r) { const a = loadJSON('sg_records', []); a.push(r); try { localStorage.setItem('sg_records', JSON.stringify(a.slice(-200))); } catch (e) {} }
 function savePledge(t) { if (!t.trim()) return; try { const a = JSON.parse(localStorage.getItem('sg_pledges') || '[]'); a.push({ t: t.trim(), d: new Date().toISOString().slice(0, 10) }); localStorage.setItem('sg_pledges', JSON.stringify(a.slice(-50))); } catch (e) {} }
@@ -3722,14 +3721,13 @@ function showTitle() {
       return '<button class="big ' + (open ? 'y' : 'w') + '" data-start="' + c.no + '"' + (i ? '' : ' data-primary="1"') + (open ? '' : ' disabled title="앞 챕터를 먼저 마쳐요"') + '>' +
         (open ? '' : '🔒 ') + '챕터 ' + c.no + ' ' + c.name + (open ? '<span class="st">' + starText(n) + '</span>' : '') + '</button>';
     }).join('') + '<br>' +
-    '<button class="big w" id="t-dex">병 도감</button><button class="big w" id="t-teacher">선생님 메뉴</button></div>', 'dim');
+    '<button class="big w" id="t-dex">병 도감</button></div>', 'dim');
   const c = ov.querySelector('#title-cv'), g = c.getContext('2d');
   drawGerm(g, 'germ_cold', 90, 100, 120, false, '#9bd34a');
   const pr = IMG.player_healthy; if (pr) g.drawImage(pr.img, 200, 10, 180, 180); else drawFigure(g, 290, 190, 170, '#ffb84d', 'healthy', '나');
   const sh = IMG.obj_shield; if (sh) g.drawImage(sh.img, 380, 50, 110, 110); else { g.fillStyle = '#ffd34d'; star(g, 440, 100, 44, 0); g.fill(); }
   ov.querySelectorAll('[data-start]').forEach(function (b) { b.addEventListener('click', function () { SFX.init(); SFX.ding(); startChapter(+b.dataset.start); }); });
   ov.querySelector('#t-dex').addEventListener('click', function () { SFX.init(); showDex(); });
-  ov.querySelector('#t-teacher').addEventListener('click', function () { SFX.init(); openTeacher(); });
   S.readText = '세균 막기 대작전! 우리 반을 지켜라. 시작하기를 눌러요.';
 }
 function showChapterIntro(no) {
@@ -3929,7 +3927,7 @@ window.addEventListener('keydown', function (e) {
 window.addEventListener('keyup', function (e) { keys[e.key.toLowerCase()] = false; });
 $('#btn-sound').addEventListener('click', function () { SET.sound = !SET.sound; saveSet(); this.textContent = SET.sound ? '🔊' : '🔇'; if (SET.sound) { SFX.init(); SFX.ding(); } });
 $('#btn-read').addEventListener('click', function () { speak(S.readText || ($('#goal').textContent || '세균 막기 대작전')); });
-$('#btn-teacher').addEventListener('click', function () { if (S.mode === 'play' || S.mode === 'title') openTeacher(); else toast('지금 하던 것을 먼저 끝내요'); });
+// 선생님 메뉴는 학생 태블릿에서 열 수 없게 버튼을 뺐어요 (설정은 기기마다 따로 저장돼서 선생님 컴퓨터 설정이 학생에게 전해지지 않아요)
 // 확대·스크롤·길게 누르기 메뉴 막기
 document.addEventListener('contextmenu', function (e) { e.preventDefault(); });
 document.addEventListener('gesturestart', function (e) { e.preventDefault(); });
