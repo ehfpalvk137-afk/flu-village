@@ -59,7 +59,10 @@ button{font-family:inherit;cursor:pointer;touch-action:manipulation}
 .ov.sudden .opt b{background:#ff6b6b}
 .ov.sudden .sc-text{font-size:30px;text-align:center}
 /* 가로 태블릿(높이가 낮은 화면): 상태 막대 한 줄, 대화창이 스크롤 없이 들어가게. 누르는 칸은 60px 이상 유지 */
-@media (max-width:1100px){#hud{gap:4px;padding:4px 6px;font-size:18px}.hi{padding:2px 7px;gap:4px;min-height:40px}.hi .bar{width:42px}.hb{min-width:52px;min-height:48px;font-size:18px;padding:0 9px}}
+@media (max-width:1100px){#hud{gap:4px;padding:4px 6px;font-size:18px;flex-wrap:nowrap}.hi{padding:2px 6px;gap:3px;min-height:40px}.hi .bar{width:32px}.hb{min-width:48px;min-height:48px;font-size:18px;padding:0 8px}}
+/* 조이스틱: 가로 태블릿에서 내 자리·이름표를 가리지 않게 작고 투명하게 (누르는 동안만 진하게) */
+@media (max-height:800px){#joy{width:128px;height:128px;left:14px;bottom:14px}#knob{width:56px;height:56px;margin:-28px 0 0 -28px}}
+#joy{opacity:.55;transition:opacity .15s}#joy.active{opacity:1}
 @media (max-height:800px){
  .panel{padding:14px 18px;max-height:98%}
  .sc-body canvas{width:220px;height:140px}
@@ -116,6 +119,43 @@ textarea{width:100%;min-height:90px;font-size:24px;font-family:inherit;border-ra
 #title-cv{width:min(520px,80vw);height:auto;aspect-ratio:520/200}
 .learn{background:#f3f9ff;border-radius:18px;padding:10px 16px;margin:10px 0;border:3px solid #d9ebff}
 .learn b{color:#2d5ca8}
+  .keepbar{margin:10px 0 14px}
+  .kb-top{font-size:24px;margin-bottom:6px}
+  .kb-track{position:relative;height:30px;border-radius:15px;background:#eee;overflow:hidden}
+  .kb-track i{position:absolute;left:0;top:0;bottom:0;border-radius:15px}
+  .kb-m{position:absolute;top:0;bottom:0;width:3px;background:#555;opacity:.55}
+  .kb-lab{position:relative;height:50px;font-size:15px;color:#555}
+  .kb-lab span{position:absolute;transform:translateX(-50%);text-align:center;white-space:nowrap;top:4px}
+  .washg{width:min(760px,96vw);text-align:center}
+  .wg-tip{font-size:22px;margin:4px 0}
+  .wg-steps{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:6px 0}
+  .wg-steps span{padding:4px 10px;border-radius:12px;background:#eef3fb;color:#567;font-size:18px}
+  .wg-steps span.on{background:#4a90e2;color:#fff;font-weight:800}
+  .wg-steps span.ok{background:#d9f2dd;color:#2f8a41}
+  .wg-area{position:relative;height:min(320px,40vh);border-radius:22px;background:#fff;border:3px solid #cfeaff;overflow:hidden;touch-action:none;cursor:pointer;user-select:none}
+  .wg-hands{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);height:96%;pointer-events:none;transition:opacity .3s}
+  .wg-soap{opacity:0}
+  .wg-germ{position:absolute;width:64px;height:64px;pointer-events:none;transition:transform .5s,opacity .5s}
+  .wg-germ.gone{transform:scale(0) rotate(180deg);opacity:0}
+  .wg-bub{position:absolute;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff,rgba(255,255,255,.55) 40%,rgba(160,210,255,.35));border:2px solid rgba(255,255,255,.9);transform:translate(-50%,-50%);pointer-events:none;animation:wgb 1.2s forwards}
+  @keyframes wgb{from{opacity:1}to{opacity:0;transform:translate(-50%,-140%) scale(1.3)}}
+  .wg-bar{height:22px;border-radius:11px;background:#eee;overflow:hidden;margin:10px 0 4px}
+  .wg-bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#7fd3ff,#57c26b);transition:width .15s}
+  .wg-sec{font-size:20px;font-weight:800;color:#3a6}
+  .opt.right,.opt.wrong{opacity:1!important;color:#333!important}
+  .opt.right{border-color:#57c26b!important;background:#e8f8ea}
+  .opt.wrong{border-color:#ff8a8a!important;background:#ffeceb}
+  .opt.dim{opacity:.55}
+  .eq .opt{min-height:54px;margin:5px 0}
+  .starbox{text-align:center;margin-bottom:6px}
+  .stars{font-size:64px;color:#ffc21a;letter-spacing:6px;text-shadow:0 3px 0 #d79a00}
+  .badge{margin-top:8px;font-size:26px;font-weight:800;color:#b8741a;background:#fff4d6;border-radius:16px;padding:8px 12px;display:inline-block}
+  .big .st{display:block;font-size:18px;color:#c98a14;letter-spacing:2px}
+  .big[disabled]{opacity:.55}
+  .mdays{display:flex;justify-content:center;align-items:flex-end;gap:26px;margin:14px 0;min-height:260px}
+  .md{display:flex;flex-direction:column;align-items:center;width:120px;text-align:center}
+  .md i{display:block;width:70px;border-radius:12px 12px 4px 4px}
+  .md b{font-size:22px;margin-top:6px}.md small{font-size:16px;color:#666}.md-v{font-weight:800;font-size:20px}
 </style>
 </head>
 <body>
@@ -219,6 +259,7 @@ A('ending_good', 'scenes/ending_good.png', '1280×720', '엔딩(80% 이상) - �
 A('ending_mid',  'scenes/ending_mid.png',  '1280×720', '엔딩(50~79%) - 몇몇 자리가 비고 친구들이 걱정하는 표정', '장면');
 A('ending_low',  'scenes/ending_low.png',  '1280×720', '엔딩(50% 미만) - 친구 대부분이 집에서 쉬고, 주인공이 주먹을 불끈', '장면');
 GERMS.forEach(function (g, i) { A('cover_' + (i + 1), 'scenes/cover_' + (i + 1) + '.png', '1280×720', '챕터 ' + (i + 1) + ' 표지 - ' + g[1], '장면'); });
+A('cover_8', 'scenes/cover_8.png', '1280×720', '챕터 8 표지 - 종합(모든 병원체)', '장면');
 /*@@END*/
 
 /* ---------- 2. 시간 ---------- */
@@ -252,7 +293,7 @@ const CHAPTERS = [
   { no: 5, key: 'foot', name: '무좀', ready: true, color: '#f3d23b', germName: '노랑 솜털', routes: ['접촉'], symptoms: '발가락 사이가 가려워요', prevent: ['발 씻고 잘 말리기', '슬리퍼·수건 같이 쓰지 않기'], power: 12, spread: 0.8, moving: 20, startSick: 2 },
   { no: 6, key: 'food', name: '식중독', ready: true, color: '#4fbf6a', germName: '초록 꼬불이', routes: ['물', '음식'], symptoms: '배가 아프고 설사를 해요', prevent: ['끓인 물 마시기', '밥 먹기 전 손 씻기', '오래된 음식 먹지 않기'], power: 18, spread: 1.0, moving: 22, startSick: 1 },
   { no: 7, key: 'tetanus', name: '파상풍', ready: true, color: '#a5764a', germName: '갈색 흙먼지 동글이', routes: ['상처'], symptoms: '근육이 굳어요', prevent: ['상처 바로 씻고 어른께 알리기', '예방 접종'], power: 10, spread: 0, moving: 24, startSick: 0 },
-  { no: 8, key: 'mix', name: '종합 챌린지', ready: true, color: '#6aa9ff', germName: '여러 병원체', routes: ['접촉', '비말', '공기', '물', '침'], symptoms: '여러 병이 함께 유행해요', prevent: ['배운 수칙 모두'], power: 20, spread: 1.3, moving: 24, startSick: 3 },
+  { no: 8, key: 'mix', name: '종합 챌린지', ready: true, color: '#6aa9ff', germName: '여러 병원체', routes: ['접촉', '비말', '공기', '물', '침'], symptoms: '여러 병이 함께 유행해요', prevent: ['배운 수칙 모두'], power: 20, spread: 1.3, moving: 24, startSick: 2 },
 ];
 
 /* ---------- 5. 맵 (20칸 × 12칸, 한 칸 64px) ----------
@@ -447,8 +488,8 @@ const DAY_PLANS = {
   1: [
     { id: 'am_home', zone: 'home', label: '아침 7:50', time: 80, goal: 'road', goalText: '아침 준비를 하고 현관(아래 화살표)으로 나가요', required: ['c1_clothes', 'c1_breakfast'], spawn: [3, 3] },
     { id: 'am_road', zone: 'road', label: '등교 8:20', time: 60, goal: 'classroom', goalText: '학교에 가서 우리 교실을 찾아가요' },
-    { id: 'class', zone: 'classroom', label: '1~2교시', time: 90, goal: 'playground', goalText: '수업 시간이에요. 쉬는 시간이 되면 운동장으로 가요', required: ['c1_vent'] },
-    { id: 'pe', zone: 'playground', label: '3교시 체육', time: 70, goal: 'hall', goalText: '체육 시간! 공도 차 보고, 끝나면 복도로 가요' },
+    { id: 'class', zone: 'classroom', label: '1~2교시', time: 75, goal: 'playground', goalText: '수업 시간이에요. 쉬는 시간이 되면 운동장으로 가요', required: ['c1_vent'] },
+    { id: 'pe', zone: 'playground', label: '3교시 체육', time: 70, goal: 'hall', goalText: '체육 시간! 운동장에서 뛰어놀고, 끝나면 복도로 가요' },
     { id: 'after_pe', zone: 'hall', label: '체육 끝', time: 45, goal: 'cafeteria', goalText: '점심시간이에요. 급식실(아래 문)로 가요', required: ['c1_sink'] },
     { id: 'lunch', zone: 'cafeteria', label: '점심 12:10', time: 70, goal: 'road', goalText: '내 식판에서 밥을 먹고, 하교해요', required: ['eat'] },
     { id: 'pm_road', zone: 'road', label: '하교 14:30', time: 50, goal: 'home', goalText: '집으로 가요 (왼쪽 길 끝)', required: ['c1_teasing'], spawn: [17, 6] },
@@ -457,7 +498,7 @@ const DAY_PLANS = {
   2: [
     { id: 'am_home', zone: 'home', label: '아침 7:50', time: 80, goal: 'road', goalText: '마스크 상자를 눌러 등교 준비를 하고 현관으로 나가요', required: ['c2_shot', 'c2_mask'], spawn: [3, 3] },
     { id: 'am_road', zone: 'road', label: '등교 8:20', time: 60, goal: 'classroom', goalText: '학교에 가서 우리 교실을 찾아가요', required: ['c2_secret'] },
-    { id: 'class', zone: 'classroom', label: '1~2교시', time: 90, goal: 'playground', goalText: '수업 시간이에요. 쉬는 시간이 되면 운동장으로 가요', required: ['c2_tissue'] },
+    { id: 'class', zone: 'classroom', label: '1~2교시', time: 75, goal: 'playground', goalText: '수업 시간이에요. 쉬는 시간이 되면 운동장으로 가요', required: ['c2_tissue'] },
     { id: 'pe', zone: 'playground', label: '3교시 체육', time: 70, goal: 'hall', goalText: '체육 시간! 끝나면 복도로 가요' },
     { id: 'after_pe', zone: 'hall', label: '체육 끝', time: 45, goal: 'cafeteria', goalText: '손을 씻고 급식실(아래 문)로 가요', required: ['c2_fever'] },
     { id: 'lunch', zone: 'cafeteria', label: '점심 12:10', time: 70, goal: 'road', goalText: '내 식판에서 밥을 먹고, 하교해요', required: ['eat'] },
@@ -467,7 +508,7 @@ const DAY_PLANS = {
   3: [
     { id: 'am_home', zone: 'home', label: '아침 7:50', time: 80, goal: 'road', goalText: '식탁에서 아침을 먹고 현관(아래 화살표)으로 나가요', required: ['c3_towel', 'c3_sib_eye'], spawn: [3, 3] },
     { id: 'am_road', zone: 'road', label: '등교 8:20', time: 60, goal: 'classroom', goalText: '학교에 가서 우리 교실을 찾아가요', required: ['c3_red_friend'] },
-    { id: 'class', zone: 'classroom', label: '1~2교시', time: 90, goal: 'playground', goalText: '수업 시간이에요. 쉬는 시간이 되면 운동장으로 가요', required: ['c3_tease'] },
+    { id: 'class', zone: 'classroom', label: '1~2교시', time: 75, goal: 'playground', goalText: '수업 시간이에요. 쉬는 시간이 되면 운동장으로 가요', required: ['c3_tease'] },
     { id: 'pe', zone: 'playground', label: '3교시 체육', time: 70, goal: 'hall', goalText: '체육 시간! 끝나면 복도로 가요' },
     { id: 'after_pe', zone: 'hall', label: '체육 끝', time: 45, goal: 'cafeteria', goalText: '손을 씻고 급식실(아래 문)로 가요', required: ['c3_sink'] },
     { id: 'lunch', zone: 'cafeteria', label: '점심 12:10', time: 70, goal: 'road', goalText: '내 식판에서 밥을 먹고, 하교해요', required: ['eat'] },
@@ -477,7 +518,7 @@ const DAY_PLANS = {
   4: [
     { id: 'am_home', zone: 'home', label: '아침 7:50', time: 80, goal: 'road', goalText: '식탁에서 아침을 먹고 현관(아래 화살표)으로 나가요', required: ['c4_blister', 'c4_cup'] },
     { id: 'am_road', zone: 'road', label: '등교 8:20', time: 60, goal: 'classroom', goalText: '학교에 가서 우리 교실을 찾아가요', required: ['c4_friend'] },
-    { id: 'class', zone: 'classroom', label: '1~2교시', time: 90, goal: 'playground', goalText: '수업 시간이에요. 쉬는 시간이 되면 운동장으로 가요', required: ['c4_toys'] },
+    { id: 'class', zone: 'classroom', label: '1~2교시', time: 75, goal: 'playground', goalText: '수업 시간이에요. 쉬는 시간이 되면 운동장으로 가요', required: ['c4_toys'] },
     { id: 'pe', zone: 'playground', label: '3교시 체육', time: 70, goal: 'hall', goalText: '체육 시간! 끝나면 복도로 가요' },
     { id: 'after_pe', zone: 'hall', label: '체육 끝', time: 45, goal: 'cafeteria', goalText: '손을 씻고 급식실(아래 문)로 가요', required: ['c4_sink'] },
     { id: 'lunch', zone: 'cafeteria', label: '점심 12:10', time: 70, goal: 'road', goalText: '내 식판에서 밥을 먹고, 하교해요', required: ['eat'] },
@@ -487,7 +528,7 @@ const DAY_PLANS = {
   5: [
     { id: 'am_home', zone: 'home', label: '아침 7:50', time: 80, goal: 'road', goalText: '발을 잘 말리고, 침대 옆 양말을 신고 현관으로 나가요', required: ['c5_dry', 'c5_socks'] },
     { id: 'am_road', zone: 'road', label: '등교 8:20', time: 60, goal: 'classroom', goalText: '학교에 가서 우리 교실을 찾아가요', required: ['c5_shoes'] },
-    { id: 'class', zone: 'classroom', label: '1~2교시', time: 90, goal: 'playground', goalText: '수업 시간이에요. 쉬는 시간이 되면 운동장으로 가요', required: ['c5_slippers'] },
+    { id: 'class', zone: 'classroom', label: '1~2교시', time: 75, goal: 'playground', goalText: '수업 시간이에요. 쉬는 시간이 되면 운동장으로 가요', required: ['c5_slippers'] },
     { id: 'pe', zone: 'playground', label: '3교시 체육', time: 70, goal: 'hall', goalText: '체육 시간! 끝나면 복도로 가요' },
     { id: 'after_pe', zone: 'hall', label: '체육 끝', time: 45, goal: 'cafeteria', goalText: '손을 씻고 급식실(아래 문)로 가요', required: ['c5_feet'] },
     { id: 'lunch', zone: 'cafeteria', label: '점심 12:10', time: 70, goal: 'road', goalText: '내 식판에서 밥을 먹고, 하교해요', required: ['eat'] },
@@ -497,7 +538,7 @@ const DAY_PLANS = {
   6: [
     { id: 'am_home', zone: 'home', label: '아침 7:50', time: 80, goal: 'road', goalText: '식탁에서 아침을 먹고 현관(아래 화살표)으로 나가요', required: ['c6_milk', 'c6_breakfast'] },
     { id: 'am_road', zone: 'road', label: '등교 8:20', time: 60, goal: 'classroom', goalText: '학교에 가서 우리 교실을 찾아가요', required: ['c6_snack'] },
-    { id: 'class', zone: 'classroom', label: '1~2교시', time: 90, goal: 'playground', goalText: '수업 시간이에요. 쉬는 시간이 되면 운동장으로 가요', required: ['c6_bread'] },
+    { id: 'class', zone: 'classroom', label: '1~2교시', time: 75, goal: 'playground', goalText: '수업 시간이에요. 쉬는 시간이 되면 운동장으로 가요', required: ['c6_bread'] },
     { id: 'pe', zone: 'playground', label: '3교시 체육', time: 70, goal: 'hall', goalText: '체육 시간! 끝나면 복도로 가요' },
     { id: 'after_pe', zone: 'hall', label: '체육 끝', time: 45, goal: 'cafeteria', goalText: '손을 씻고 급식실(아래 문)로 가요', required: ['c6_sink'] },
     { id: 'lunch', zone: 'cafeteria', label: '점심 12:10', time: 70, goal: 'road', goalText: '내 식판에서 밥을 먹고, 하교해요', required: ['eat'] },
@@ -505,9 +546,9 @@ const DAY_PLANS = {
     { id: 'pm_home', zone: 'home', label: '저녁 19:00', time: 70, goal: 'END', goalText: '식탁에서 저녁을 먹고, 침대를 눌러 하루를 마쳐요', required: ['c6_meat', 'c6_sleep'], spawn: [10, 10] },
   ],
   7: [
-    { id: 'am_home', zone: 'home', label: '아침 7:50', time: 80, goal: 'road', goalText: '식탁에서 아침을 먹고 현관(아래 화살표)으로 나가요', required: ['c7_vaccine'] },
+    { id: 'am_home', zone: 'home', label: '아침 7:50', time: 80, goal: 'road', goalText: '엄마 이야기를 듣고 현관(아래 화살표)으로 나가요', required: ['c7_vaccine'] },
     { id: 'am_road', zone: 'road', label: '등교 8:20', time: 60, goal: 'classroom', goalText: '학교에 가서 우리 교실을 찾아가요', required: ['c7_nail'] },
-    { id: 'class', zone: 'classroom', label: '1~2교시', time: 90, goal: 'playground', goalText: '수업 시간이에요. 쉬는 시간이 되면 운동장으로 가요', required: ['c7_myth'] },
+    { id: 'class', zone: 'classroom', label: '1~2교시', time: 75, goal: 'playground', goalText: '수업 시간이에요. 쉬는 시간이 되면 운동장으로 가요', required: ['c7_myth'] },
     { id: 'pe', zone: 'playground', label: '3교시 체육', time: 70, goal: 'hall', goalText: '체육 시간! 끝나면 복도로 가요' },
     { id: 'after_pe', zone: 'hall', label: '체육 끝', time: 70, goal: 'cafeteria', goalText: '다친 곳이 따끔해요. 보건실(오른쪽 위 문)에서 보건 선생님을 만나고 급식실로 가요', required: ['c7_sink', 'c7_nurse'] },
     { id: 'lunch', zone: 'cafeteria', label: '점심 12:10', time: 70, goal: 'road', goalText: '내 식판에서 밥을 먹고, 하교해요', required: ['eat'] },
@@ -517,7 +558,7 @@ const DAY_PLANS = {
   8: [
     { id: 'am_home', zone: 'home', label: '아침 7:50', time: 80, goal: 'road', goalText: '옷을 챙겨 입고, 마스크 상자를 눌러 등교 준비를 해요', required: ['c1_clothes', 'c2_mask'] },
     { id: 'am_road', zone: 'road', label: '등교 8:20', time: 60, goal: 'classroom', goalText: '학교에 가서 우리 교실을 찾아가요', required: ['c3_red_friend'] },
-    { id: 'class', zone: 'classroom', label: '1~2교시', time: 90, goal: 'playground', goalText: '수업 시간이에요. 쉬는 시간이 되면 운동장으로 가요', required: ['c1_vent'] },
+    { id: 'class', zone: 'classroom', label: '1~2교시', time: 75, goal: 'playground', goalText: '수업 시간이에요. 쉬는 시간이 되면 운동장으로 가요', required: ['c1_vent'] },
     { id: 'pe', zone: 'playground', label: '3교시 체육', time: 70, goal: 'hall', goalText: '체육 시간! 끝나면 복도로 가요' },
     { id: 'after_pe', zone: 'hall', label: '체육 끝', time: 45, goal: 'cafeteria', goalText: '손을 씻고 급식실(아래 문)로 가요', required: ['c3_sink'] },
     { id: 'lunch', zone: 'cafeteria', label: '점심 12:10', time: 70, goal: 'road', goalText: '내 식판에서 밥을 먹고, 하교해요', required: ['eat'] },
@@ -543,7 +584,7 @@ const SITUATIONS = [
     text: '오늘 아침은 바람이 쌀쌀해요. 반에 감기가 유행이래요. 무슨 옷을 입을까요?',
     options: [
       { text: '긴팔 옷에 얇은 겉옷까지 챙겨 입는다', grade: 'good', motion: 'hurray', fx: { prevent: 8 } },
-      { text: '뛰어놀면 더우니까 반팔만 입는다', grade: 'bad', motion: 'scratch', fx: { risk: 10 } },
+      { text: '쉬는 시간에 뛰어놀면 땀이 나니까 반팔만 입는다', grade: 'bad', motion: 'scratch', fx: { risk: 10 } },
       { text: '두꺼운 패딩을 세 겹이나 껴입는다', grade: 'ok', fx: { risk: 4 }, me: '너무 더워서 땀이 뻘뻘! 땀이 식으면 오히려 추워요' }],
     timeoutFx: { risk: 8 }, route: '몸 튼튼',
     results: {
@@ -558,7 +599,7 @@ const SITUATIONS = [
     title: '아침밥 먹기 전', speaker: 'adult_parent',
     text: '아침밥 먹을 시간! 그런데 손은 밤새 장난감을 만진 그대로예요.',
     options: [
-      { text: '욕실에서 비누로 손을 꼼꼼히 씻고 먹는다', grade: 'good', motion: 'wash', fx: { handSet: 0, wash: 1, prevent: 3 } },
+      { text: '비누로 손을 꼼꼼히 씻고 먹는다', grade: 'good', motion: 'wash', fx: { handSet: 0, wash: 1, prevent: 3 } },
       { text: '아까 씻은 것 같으니 그냥 먹는다', grade: 'bad', motion: 'stomach', fx: { hand: 25, eatHand: 0.35 } },
       { text: '물만 살짝 묻히고 얼른 먹는다', grade: 'ok', motion: 'wash', fx: { hand: 25, handMul: 0.5, water: 1, eatHand: 0.35 } }],
     timeoutFx: { hand: 25, eatHand: 0.35 }, route: '접촉',
@@ -585,12 +626,12 @@ const SITUATIONS = [
     rule: '재채기하는 사람과는 거리를 두어요',
     why: '재채기를 하면 병원체가 섞인 작은 침방울(비말)이 멀리 튀어요.' },
 
-  { id: 'c1_vent', ch: 1, also: [8], type: 'judge', zone: 'classroom', period: 'class', trigger: { on: 'time', at: 0.45, target: 'teacher' },
+  { id: 'c1_vent', ch: 1, also: [8], type: 'judge', zone: 'classroom', period: 'class', trigger: { on: 'time', at: 0.25, target: 'teacher' },
     title: '쉬는 시간 환기', speaker: 'adult_teacher',
     text: '2교시가 끝났어요. 교실 공기가 답답해요. 선생님이 "환기 도우미 누가 해 줄래?" 하셔요.',
     options: [
-      { text: '쉬는 시간마다 창문을 활짝 열어 환기한다', grade: 'good', motion: 'hurray', fx: { air: 100, openWindows: 1, classMul: 0.75, protect: 2 } },
-      { text: '추우니까 창문을 꼭 닫아 둔다', grade: 'bad', fx: { risk: 6, classMul: 1.15 } },
+      { text: '쉬는 시간마다 창문을 활짝 연다', grade: 'good', motion: 'hurray', fx: { air: 100, openWindows: 1, classMul: 0.75, protect: 2 } },
+      { text: '추우면 감기에 걸리니까 창문을 꼭 닫아 둔다', grade: 'bad', fx: { risk: 6, classMul: 1.15 } },
       { text: '교실 앞문만 조금 열어 둔다', grade: 'ok', fx: { airAdd: 15, classMul: 0.95 } }],
     timeoutFx: { risk: 5, classMul: 1.1 }, route: '공기',
     results: {
@@ -601,7 +642,7 @@ const SITUATIONS = [
     rule: '문과 창문을 열어 자주 환기해요',
     why: '창문을 닫아 두면 병원체가 섞인 공기가 교실에 계속 머물러요. 바람이 공기를 바꿔 줘요.' },
 
-  { id: 'c1_my_sneeze', ch: 1, type: 'sudden', zone: 'classroom', period: 'class', trigger: { after: [8, 26] },
+  { id: 'c1_my_sneeze', ch: 1, type: 'sudden', zone: 'classroom', period: 'class', trigger: { after: [4, 14] },
     title: '내 재채기', speaker: 'partner',
     text: '코가 간질간질… 재채기가 나오려 해요!',
     options: [
@@ -613,7 +654,7 @@ const SITUATIONS = [
         results: ['침방울이 사방으로 튀었어요', '짝꿍 얼굴에 침방울이 닿았어요', '앞뒤 친구들도 콜록콜록', '결석하는 친구가 늘었어요'] }],
     timeoutFx: { spread: 2, partnerSick: 1, partnerMul: 2 }, route: '비말',
     results: {
-      good: ['침방울이 소매에 막혔어요', '짝꿍이 건강해요', '친구들도 따라 해요', '우리 반 결석 0명!'],
+      good: ['침방울이 소매에 막혔어요', '짝꿍이 건강해요', '친구들도 따라 해요', '우리 반에 감기가 덜 퍼져요'],
       timeout: ['머뭇거리는 사이 재채기가 터졌어요', '짝꿍 얼굴에 침방울이 닿았어요', '앞뒤 친구들도 콜록콜록', '결석하는 친구가 늘었어요'] },
     rule: '기침·재채기는 휴지나 옷소매로 가려요',
     why: '손바닥으로 가리면 손에 병원체가 묻어 여기저기 옮기고, 그냥 하면 침방울이 멀리 튀어요.' },
@@ -638,7 +679,7 @@ const SITUATIONS = [
     text: '체육이 끝났어요. 점심 먹으러 가기 전, 복도 세면대가 보여요.',
     options: [
       { text: '비누 거품을 내어 30초 꼼꼼히 씻는다', grade: 'good', motion: 'wash', fx: { handSet: 0, wash: 1, prevent: 3 } },
-      { text: '물로만 손을 여러 번 헹구고 간다', grade: 'ok', motion: 'wash', fx: { handMul: 0.5, water: 1 } },
+      { text: '물로만 손을 여러 번 깨끗하게 헹구고 간다', grade: 'ok', motion: 'wash', fx: { handMul: 0.5, water: 1 } },
       { text: '손이 깨끗해 보이니 그냥 간다', grade: 'bad', fx: { risk: 4 } }],
     timeoutFx: { risk: 4 }, route: '접촉',
     results: {
@@ -689,7 +730,7 @@ const SITUATIONS = [
     text: '엄마가 "독감이 유행하니까 이번 주에 예방 접종하러 가자" 하셔요. 주사가 조금 무서워요.',
     options: [
       { text: '"조금 무섭지만 맞을게요. 독감을 막아 주니까요!"', grade: 'good', motion: 'hurray', fx: { prevent: 10, protect: 1 } },
-      { text: '"주사는 너무 무서워요. 절대 안 맞을래요"', grade: 'bad', motion: 'scratch', fx: { risk: 10 } },
+      { text: '"주사는 무서워요. 밥 잘 먹으면 안 걸리니까 안 맞을래요"', grade: 'bad', motion: 'scratch', fx: { risk: 10 } },
       { text: '"아프면 그때 병원에 가면 되잖아요"', grade: 'ok', fx: { risk: 6 } }],
     timeoutFx: { risk: 6 }, route: '몸 튼튼',
     results: {
@@ -704,7 +745,7 @@ const SITUATIONS = [
     title: '등교 전 마스크', speaker: 'adult_parent',
     text: '뉴스에서 "독감이 크게 유행하고 있어요" 해요. 현관을 나서기 전, 마스크 상자가 보여요.',
     options: [
-      { text: '마스크로 코와 입을 다 덮게 꼭 맞춰 쓴다', grade: 'good', fx: { mask: 1, prevent: 4 } },
+      { text: '코와 입을 다 덮게 꼭 맞춰 쓴다', grade: 'good', fx: { mask: 1, prevent: 4 } },
       { text: '답답하니까 가방에 넣고 간다', grade: 'bad', fx: { risk: 8 } },
       { text: '숨쉬기 편하게 턱에만 걸치고 간다', grade: 'ok', fx: { risk: 5 }, me: '턱에 걸친 마스크는 침방울을 못 막아요' }],
     timeoutFx: { risk: 6 }, route: '비말',
@@ -721,7 +762,7 @@ const SITUATIONS = [
     text: '친구가 속삭여요. "나 사실 열이 나는데 해열제 먹고 몰래 왔어. 비밀이야!"',
     options: [
       { text: '"열이 나면 쉬어야 해. 선생님께 같이 말씀드리자"', grade: 'good', fx: { sendHome: 1, protect: 3 } },
-      { text: '"알았어, 비밀 지켜 줄게. 같이 놀자!"', grade: 'bad', fx: { risk: 8, later: [{ period: 'class', spread: 2, toast: '몰래 온 친구가 교실에서 콜록콜록… 열이 더 올랐어요' }, { period: 'lunch', partnerSick: 1, toast: '짝꿍도 열이 나기 시작했어요' }] } },
+      { text: '"알았어, 비밀 지켜 줄게. 친구니까 오늘도 같이 놀자!"', grade: 'bad', fx: { risk: 8, later: [{ period: 'class', spread: 2, toast: '몰래 온 친구가 교실에서 콜록콜록… 열이 더 올랐어요' }, { period: 'lunch', partnerSick: 1, toast: '짝꿍도 열이 나기 시작했어요' }] } },
       { text: '"그럼 나한테서 멀리 떨어져!"', grade: 'ok', fx: { later: [{ period: 'class', spread: 1, toast: '몰래 온 친구가 교실에서 콜록콜록…' }] } }],
     timeoutFx: { later: [{ period: 'class', spread: 2, toast: '몰래 온 친구가 교실에서 콜록콜록… 열이 더 올랐어요' }] }, route: '비말',
     results: {
@@ -732,7 +773,7 @@ const SITUATIONS = [
     rule: '아프면 숨기지 말고 어른께 알리고 쉬어요',
     why: '열이 나는데 해열제만 먹고 오면 겉으론 괜찮아 보여도 병원체는 그대로라 친구들에게 옮겨요.' },
 
-  { id: 'c2_cough_near', ch: 2, also: [8], type: 'sudden', zone: 'classroom', period: 'class', trigger: { after: [8, 24] }, setup: 'friendAhead',
+  { id: 'c2_cough_near', ch: 2, also: [8], type: 'sudden', zone: 'classroom', period: 'class', trigger: { after: [4, 14] }, setup: 'friendAhead',
     title: '옆에서 콜록콜록', speaker: 'friend',
     text: '옆 친구가 마스크도 없이 콜록콜록 기침을 계속해요!',
     options: [
@@ -747,12 +788,12 @@ const SITUATIONS = [
     rule: '기침하는 사람과 거리를 두고, 유행할 때는 마스크를 써요',
     why: '독감 병원체는 기침할 때 나오는 침방울에 섞여 가까운 사람에게 옮아요.' },
 
-  { id: 'c2_tissue', ch: 2, type: 'judge', zone: 'classroom', period: 'class', trigger: { on: 'time', at: 0.45, target: 'teacher' },
+  { id: 'c2_tissue', ch: 2, type: 'judge', zone: 'classroom', period: 'class', trigger: { on: 'time', at: 0.25, target: 'teacher' },
     title: '다 쓴 휴지', speaker: 'adult_teacher',
     text: '쉬는 시간이에요. 콧물이 나서 휴지로 코를 풀었어요. 다 쓴 휴지는 어떻게 할까요?',
     options: [
-      { text: '쓴 휴지는 바로 휴지통에 버리고 손을 씻는다', grade: 'good', motion: 'wash', fx: { handSet: 0, wash: 1, prevent: 3 } },
-      { text: '나중에 버리려고 책상 위에 둔다', grade: 'bad', fx: { hand: 20, spread: 1 } },
+      { text: '바로 휴지통에 버리고 손을 씻는다', grade: 'good', motion: 'wash', fx: { handSet: 0, wash: 1, prevent: 3 } },
+      { text: '나중에 한꺼번에 버리려고 책상 위에 모아 둔다', grade: 'bad', fx: { hand: 20, spread: 1 } },
       { text: '잃어버리지 않게 주머니에 넣는다', grade: 'ok', fx: { hand: 20, risk: 3 } }],
     timeoutFx: { hand: 20, spread: 1 }, route: '접촉',
     results: {
@@ -790,8 +831,8 @@ const SITUATIONS = [
     results: {
       good: ['친구가 보건실에서 쉬어요', '보건 선생님이 부모님께 연락하셨어요', '반 친구들에게 독감이 덜 퍼져요', '아프면 알리는 학교가 돼요'],
       ok: ['물은 좋지만 병원체는 그대로예요', '친구는 계속 힘들어해요', '반 친구 한 명이 콜록거려요', '아프면 어른께 알려요'],
-      bad: ['친구가 꾹 참고 수업을 들어요', '열이 점점 올라요', '반 친구 두 명이 콜록콜록', '독감 때문에 결석이 늘어요'],
-      timeout: ['머뭇거리는 사이 친구가 교실로 갔어요', '열이 점점 올라요', '반 친구 두 명이 콜록콜록', '독감 때문에 결석이 늘어요'] },
+      bad: ['친구가 꾹 참고 수업을 들어요', '열이 점점 올라요', '반 친구들도 콜록콜록', '독감 때문에 결석이 늘어요'],
+      timeout: ['머뭇거리는 사이 친구가 교실로 갔어요', '열이 점점 올라요', '반 친구들도 콜록콜록', '독감 때문에 결석이 늘어요'] },
     rule: '열이 나고 온몸이 아프면 어른께 알리고 쉬어요',
     why: '독감은 감기보다 열이 높고 온몸이 아파요. 아픈 사람이 쉬어야 덜 퍼져요.' },
 
@@ -895,7 +936,7 @@ const SITUATIONS = [
     text: '등굣길에 만난 친구 눈이 새빨개요. "나 눈병인가 봐. 그래도 학교 갈래!"',
     options: [
       { text: '"눈병은 잘 옮아. 보건 선생님께 먼저 가 보자"', grade: 'good', fx: { sendHome: 1, protect: 3, classMul: 0.8 } },
-      { text: '"괜찮아! 우리 손 꼭 잡고 같이 가자"', grade: 'bad', fx: { hand: 40, later: [{ period: 'class', spread: 2, toast: '눈이 빨간 친구 옆자리 친구들도 눈을 비벼요' }, { period: 'lunch', partnerSick: 1, toast: '짝꿍 눈도 빨개졌어요' }] } },
+      { text: '"괜찮아! 친구니까 우리 손 꼭 잡고 같이 가자"', grade: 'bad', fx: { hand: 40, later: [{ period: 'class', spread: 2, toast: '눈이 빨간 친구 옆자리 친구들도 눈을 비벼요' }, { period: 'lunch', partnerSick: 1, toast: '짝꿍 눈도 빨개졌어요' }] } },
       { text: '"그래, 대신 나랑은 떨어져서 가자"', grade: 'ok', fx: { later: [{ period: 'class', spread: 1, toast: '눈이 빨간 친구가 만진 물건을 친구가 만졌어요' }] } }],
     timeoutFx: { later: [{ period: 'class', spread: 2, toast: '눈이 빨간 친구 옆자리 친구들도 눈을 비벼요' }] }, route: '접촉',
     results: {
@@ -921,7 +962,7 @@ const SITUATIONS = [
     rule: '눈병이 유행할 때는 손이 닿는 인사를 피하고, 손을 자주 씻어요',
     why: '눈을 비빈 손에는 병원체가 묻어 있어요. 손이 닿으면 그대로 옮아요.' },
 
-  { id: 'c3_drops', ch: 3, type: 'sudden', zone: 'classroom', period: 'class', trigger: { after: [8, 24] },
+  { id: 'c3_drops', ch: 3, type: 'sudden', zone: 'classroom', period: 'class', trigger: { after: [4, 14] },
     title: '안약 같이 쓰기', speaker: 'partner',
     text: '짝꿍이 "내 안약 넣어 줄게!" 하며 안약을 내 눈에 대요!',
     options: [
@@ -936,7 +977,7 @@ const SITUATIONS = [
     rule: '안약·수건처럼 눈에 닿는 물건은 각자 써요',
     why: '안약 병 끝이나 수건에 묻은 병원체가 다른 사람 눈으로 옮겨 가요.' },
 
-  { id: 'c3_tease', ch: 3, type: 'judge', zone: 'classroom', period: 'class', trigger: { on: 'time', at: 0.45, target: 'teacher' },
+  { id: 'c3_tease', ch: 3, type: 'judge', zone: 'classroom', period: 'class', trigger: { on: 'time', at: 0.25, target: 'teacher' },
     title: '눈 마주치면 옮는다?', speaker: 'friend',
     text: '눈이 조금 빨간 친구가 들어오자, 몇몇 친구가 "눈 마주치면 옮는대! 도망가자~" 하며 놀려요.',
     options: [
@@ -986,8 +1027,8 @@ const SITUATIONS = [
     title: '문손잡이 잡은 손',
     text: '눈곱 낀 친구가 잡은 문손잡이를 나도 잡았어요. 눈이 간질간질해요!',
     options: [
-      { text: '눈 대신 세면대로 가서 손부터 씻는다', grade: 'good', motion: 'wash', fx: { handSet: 0, wash: 1 } },
-      { text: '그 손으로 눈을 살살 비빈다', grade: 'bad', motion: 'rub_eyes', fx: { hand: 30, eatHand: 0.5 } },
+      { text: '세면대로 가서 손부터 씻는다', grade: 'good', motion: 'wash', fx: { handSet: 0, wash: 1 } },
+      { text: '세게 말고 손가락으로 눈을 살살만 비빈다', grade: 'bad', motion: 'rub_eyes', fx: { hand: 30, eatHand: 0.5 } },
       { text: '옷에 손을 쓱 닦고 눈을 비빈다', grade: 'bad', motion: 'rub_eyes', fx: { hand: 15, eatHand: 0.4 } }],
     timeoutFx: { hand: 30, eatHand: 0.4 }, route: '접촉',
     results: {
@@ -1033,7 +1074,7 @@ const SITUATIONS = [
     text: '눈병이 난 동생이 "오늘 형아(누나·언니·오빠) 방에서 같이 자고 싶어. 베개도 같이 쓰자!" 해요.',
     options: [
       { text: '"나을 때까지 베개는 따로 쓰자. 대신 책 읽어 줄게!"', grade: 'good', motion: 'hurray', fx: { prevent: 4, protect: 1 } },
-      { text: '"좋아!" 하고 한 베개를 같이 베고 잔다', grade: 'bad', fx: { risk: 14 } },
+      { text: '"좋아! 우리는 가족이니까" 하고 한 베개를 같이 베고 잔다', grade: 'bad', fx: { risk: 14 } },
       { text: '"싫어! 저리 가!" 하고 문을 닫는다', grade: 'ok', fx: {} }],
     timeoutFx: { risk: 8 }, route: '접촉',
     results: {
@@ -1049,7 +1090,7 @@ const SITUATIONS = [
     text: '자기 전에 눈이 뻑뻑하고 피곤해요. 어떻게 할까요?',
     options: [
       { text: '손을 씻고, 눈은 만지지 않고 일찍 잔다', grade: 'good', motion: 'hurray', fx: { prevent: 8 } },
-      { text: '침대에서 휴대폰을 보며 눈을 비빈다', grade: 'bad', motion: 'rub_eyes', fx: { eatHand: 0.4, risk: 4 } },
+      { text: '가려우니까 침대에서 휴대폰을 보며 눈을 살살 비빈다', grade: 'bad', motion: 'rub_eyes', fx: { eatHand: 0.4, risk: 4 } },
       { text: '늦게까지 게임을 한다', grade: 'bad', fx: { risk: 8 } }],
     timeoutFx: { risk: 6 }, route: '몸 튼튼',
     results: {
@@ -1064,7 +1105,7 @@ const SITUATIONS = [
     title: '동생 손에 물집', speaker: 'family_sibling',
     text: '아침에 동생이 "입안이 따끔해" 해요. 손바닥과 발에 작은 물집이 생겼고 열도 나요.',
     options: [
-      { text: '"엄마! 동생 병원에 가야 할 것 같아요" 하고 알린다', grade: 'good', fx: { prevent: 4, protect: 1 } },
+      { text: '"엄마! 동생 물집 좀 보세요" 하고 알린다', grade: 'good', fx: { prevent: 4, protect: 1 } },
       { text: '물집이 신기해서 손가락으로 톡톡 만져 본다', grade: 'bad', motion: 'scratch', fx: { hand: 40, risk: 6 } },
       { text: '모른 척하고 내 할 일만 한다', grade: 'ok', fx: { risk: 3 } }],
     timeoutFx: { risk: 4 }, route: '접촉',
@@ -1082,7 +1123,7 @@ const SITUATIONS = [
     options: [
       { text: '"고마워, 나는 내 컵에 따라 마실게"', grade: 'good', fx: { prevent: 3 } },
       { text: '동생 컵으로 꿀꺽꿀꺽 마신다', grade: 'bad', fx: { risk: 14 } },
-      { text: '컵 반대쪽에 입을 대고 마신다', grade: 'ok', fx: { risk: 6 } }],
+      { text: '동생이 안 댄 컵 반대쪽에 입을 대고 마신다', grade: 'ok', fx: { risk: 6 } }],
     timeoutFx: { risk: 8 }, route: '침',
     results: {
       good: ['내 컵으로 시원하게 마셨어요', '동생도 웃으며 자기 컵을 써요', '가족 모두 컵을 따로 써요', '컵 따로 쓰기는 학교에서도!'],
@@ -1097,7 +1138,7 @@ const SITUATIONS = [
     text: '등굣길 친구가 "입안이 헐어서 아침도 못 먹었어. 손에 빨간 점도 났어" 해요.',
     options: [
       { text: '"수족구병일 수 있어. 선생님께 먼저 말씀드리자"', grade: 'good', fx: { sendHome: 1, protect: 3, classMul: 0.8 } },
-      { text: '"괜찮아! 손잡고 같이 가자"', grade: 'bad', fx: { hand: 40, later: [{ period: 'class', spread: 2, toast: '입이 아픈 친구와 놀던 친구들이 열이 나요' }] } },
+      { text: '"괜찮아! 친구니까 우리 손잡고 같이 가자"', grade: 'bad', fx: { hand: 40, later: [{ period: 'class', spread: 2, toast: '입이 아픈 친구와 놀던 친구들이 열이 나요' }] } },
       { text: '"그래, 대신 조금 떨어져서 가자"', grade: 'ok', fx: { later: [{ period: 'class', spread: 1, toast: '친구가 만진 장난감을 다른 친구가 만졌어요' }] } }],
     timeoutFx: { later: [{ period: 'class', spread: 2, toast: '입이 아픈 친구와 놀던 친구들이 열이 나요' }] }, route: '접촉',
     results: {
@@ -1113,7 +1154,7 @@ const SITUATIONS = [
     text: '친구가 입에 물고 있던 막대사탕을 꺼내 "한 입 먹어 봐!" 해요!',
     options: [
       { text: '"고마워, 마음만 받을게!"', grade: 'good', fx: {} },
-      { text: '받아서 한 입 먹는다', grade: 'bad', fx: { risk: 14 } },
+      { text: '친구가 준 거니까 고맙게 받아 먹는다', grade: 'bad', fx: { risk: 14 } },
       { text: '살짝 핥아만 본다', grade: 'bad', fx: { risk: 10 } }],
     timeoutFx: { risk: 8 }, route: '침',
     results: {
@@ -1123,13 +1164,13 @@ const SITUATIONS = [
     rule: '입에 넣었던 음식은 나눠 먹지 않아요',
     why: '침에는 보이지 않는 병원체가 섞여 있을 수 있어요(침).' },
 
-  { id: 'c4_toys', ch: 4, type: 'judge', zone: 'classroom', period: 'class', trigger: { on: 'time', at: 0.45, target: 'teacher' }, speaker: 'friend',
+  { id: 'c4_toys', ch: 4, type: 'judge', zone: 'classroom', period: 'class', trigger: { on: 'time', at: 0.25, target: 'teacher' }, speaker: 'friend',
     title: '블록 놀이',
     text: '쉬는 시간에 친구들이 블록을 같이 가지고 놀아요. 한 친구는 블록을 입에 물었다가 내려놓았어요.',
     options: [
       { text: '같이 놀고, 끝나면 비누로 손을 씻는다', grade: 'good', motion: 'wash', fx: { handSet: 0, wash: 1, prevent: 3, classMul: 0.9 } },
       { text: '그 블록을 집어 나도 입에 물어 본다', grade: 'bad', fx: { risk: 14 } },
-      { text: '놀고 나서 손은 옷에 쓱 닦는다', grade: 'ok', fx: { hand: 30 } }],
+      { text: '놀고 나서 손은 옷에 쓱쓱 문질러 깨끗이 닦는다', grade: 'ok', fx: { hand: 30 } }],
     timeoutFx: { hand: 30 }, route: '침',
     results: {
       good: ['신나게 놀고 손도 깨끗해요', '친구들도 따라 손을 씻어요', '장난감 쓰고 손 씻는 반이 돼요', '수족구병이 덜 퍼지는 학교!'],
@@ -1139,12 +1180,12 @@ const SITUATIONS = [
     rule: '장난감을 같이 쓴 뒤에는 손을 씻고, 장난감은 입에 넣지 않아요',
     why: '여럿이 만지고 입에 넣은 장난감에는 침과 함께 병원체가 묻어요.' },
 
-  { id: 'c4_sneeze', ch: 4, type: 'sudden', zone: 'classroom', period: 'class', trigger: { after: [8, 24] }, speaker: 'partner',
+  { id: 'c4_sneeze', ch: 4, type: 'sudden', zone: 'classroom', period: 'class', trigger: { after: [4, 14] }, speaker: 'partner',
     title: '짝꿍의 재채기',
     text: '짝꿍이 "에… 에취!" 재채기를 하려 해요. 바로 내 쪽이에요!',
     options: [
       { text: '고개를 돌리고 "옷소매로 가려!" 알려 준다', grade: 'good', fx: { dodge: 1, protect: 1 } },
-      { text: '그대로 앉아 있는다', grade: 'bad', fx: { dropletOnMe: 1, risk: 10 } },
+      { text: '짝꿍이 민망할까 봐 모르는 척 그대로 앉아 있는다', grade: 'bad', fx: { dropletOnMe: 1, risk: 10 } },
       { text: '손바닥으로 짝꿍 입을 막아 준다', grade: 'bad', fx: { hand: 40 } }],
     timeoutFx: { dropletOnMe: 1, risk: 10 }, route: '비말',
     results: {
@@ -1160,7 +1201,7 @@ const SITUATIONS = [
     options: [
       { text: '"물병은 각자! 정수기에서 같이 마시자"', grade: 'good', fx: {} },
       { text: '물병을 건네고 나도 이어서 마신다', grade: 'bad', fx: { risk: 12 } },
-      { text: '물병 입구를 손으로 쓱 닦고 마신다', grade: 'bad', fx: { hand: 20, risk: 8 } }],
+      { text: '물병 입구를 손으로 깨끗이 쓱쓱 닦고 마신다', grade: 'bad', fx: { hand: 20, risk: 8 } }],
     timeoutFx: { risk: 10 }, route: '침',
     results: {
       good: ['내 물병은 깨끗해요', '친구도 정수기에서 물을 마셔요', '물병을 따로 쓰는 반이 돼요', '침으로 옮는 병이 줄어요'],
@@ -1174,7 +1215,7 @@ const SITUATIONS = [
     options: [
       { text: '비누로 30초 동안 꼼꼼히 씻는다', grade: 'good', motion: 'wash', fx: { handSet: 0, wash: 1, prevent: 3, classMul: 0.85 } },
       { text: '손이 깨끗해 보여서 그냥 간다', grade: 'bad', fx: { hand: 10 } },
-      { text: '물로만 헹군다', grade: 'ok', motion: 'wash', fx: { handMul: 0.5, water: 1 } }],
+      { text: '시간이 없으니 물로만 여러 번 헹군다', grade: 'ok', motion: 'wash', fx: { handMul: 0.5, water: 1 } }],
     timeoutFx: { hand: 10 }, route: '접촉',
     results: {
       good: ['손이 반짝반짝 깨끗해요', '짝꿍도 옆에서 같이 씻어요', '손 씻는 친구가 늘어요', '수족구병 걱정 없는 학교!'],
@@ -1203,7 +1244,7 @@ const SITUATIONS = [
     title: '놀이터 간식', keepHealthy: true,
     text: '하굣길 놀이터에서 미끄럼틀을 타고 놀았어요. 친구가 과자를 나눠 줘요.',
     options: [
-      { text: '"집에 가서 손 씻고 먹을게!" 하고 챙겨 간다', grade: 'good', fx: { prevent: 3 } },
+      { text: '"손 씻고 먹을게!" 하고 챙겨 간다', grade: 'good', fx: { prevent: 3 } },
       { text: '미끄럼틀 잡은 손으로 바로 집어 먹는다', grade: 'bad', fx: { eatHand: 0.5 } },
       { text: '손을 바지에 쓱 닦고 먹는다', grade: 'ok', fx: { eatHand: 0.3 } }],
     timeoutFx: { eatHand: 0.4 }, route: '접촉',
@@ -1237,7 +1278,7 @@ const SITUATIONS = [
     options: [
       { text: '손 씻고 양치하고 일찍 잔다', grade: 'good', motion: 'hurray', fx: { prevent: 8 } },
       { text: '늦게까지 게임을 한다', grade: 'bad', fx: { risk: 8 } },
-      { text: '양치는 건너뛰고 바로 잔다', grade: 'ok', fx: { risk: 4 } }],
+      { text: '일찍 자는 게 중요하니 양치는 건너뛰고 잔다', grade: 'ok', fx: { risk: 4 } }],
     timeoutFx: { risk: 6 }, route: '몸 튼튼',
     results: {
       good: ['푹 자고 나니 몸이 가뿐해요', '가족도 다 같이 일찍 쉬어요', '내일도 건강하게 등교해요', '튼튼한 몸이 감염병을 막아요'],
@@ -1254,7 +1295,7 @@ const SITUATIONS = [
     options: [
       { text: '수건으로 발가락 사이까지 잘 말린다', grade: 'good', fx: { prevent: 5 } },
       { text: '젖은 발에 바로 양말을 신는다', grade: 'bad', fx: { risk: 12 } },
-      { text: '발등만 대충 문질러 닦는다', grade: 'ok', fx: { risk: 5 } }],
+      { text: '발등만 수건으로 대충 문질러 닦고 양말을 신는다', grade: 'ok', fx: { risk: 5 } }],
     timeoutFx: { risk: 8 }, route: '접촉',
     results: {
       good: ['발이 보송보송해요', '엄마가 "잘했네!" 하셔요', '발 말리는 습관이 생겨요', '무좀 걱정 없는 하루!'],
@@ -1284,8 +1325,8 @@ const SITUATIONS = [
     title: '신발 바꿔 신기', speaker: 'friend',
     text: '친구가 "네 운동화 멋지다! 우리 신발 바꿔 신고 학교 가자!" 해요.',
     options: [
-      { text: '"신발은 각자 신자. 대신 구경은 실컷 해!"', grade: 'good', fx: { protect: 1 } },
-      { text: '바꿔 신고 학교까지 간다', grade: 'bad', fx: { risk: 14 } },
+      { text: '"신발은 각자 신자!" 하고 구경만 한다', grade: 'good', fx: { protect: 1 } },
+      { text: '친구니까 신발을 바꿔 신고 학교까지 간다', grade: 'bad', fx: { risk: 14 } },
       { text: '잠깐만 신어 보고 돌려준다', grade: 'ok', fx: { risk: 6 } }],
     timeoutFx: { risk: 8 }, route: '접촉',
     results: {
@@ -1302,7 +1343,7 @@ const SITUATIONS = [
     options: [
       { text: '학교에 가서 여벌 양말로 갈아 신는다', grade: 'good', fx: { prevent: 3 } },
       { text: '젖은 채로 하루 종일 지낸다', grade: 'bad', fx: { risk: 10 } },
-      { text: '친구한테 양말을 빌려 신는다', grade: 'bad', fx: { risk: 8 } }],
+      { text: '젖은 건 안 좋으니 친구한테 양말을 빌려 신는다', grade: 'bad', fx: { risk: 8 } }],
     timeoutFx: { risk: 8 }, route: '접촉',
     results: {
       good: ['보송한 양말로 바꿔 신었어요', '젖은 양말은 비닐에 담았어요', '여벌 양말을 챙기는 친구가 늘어요', '무좀 걱정 없는 하루!'],
@@ -1311,12 +1352,12 @@ const SITUATIONS = [
     rule: '양말이 젖으면 마른 내 양말로 갈아 신어요',
     why: '축축한 양말과 신발 속은 곰팡이가 자라기 아주 좋아요.' },
 
-  { id: 'c5_slippers', ch: 5, type: 'judge', zone: 'classroom', period: 'class', trigger: { on: 'time', at: 0.45, target: 'teacher' }, speaker: 'friend',
+  { id: 'c5_slippers', ch: 5, type: 'judge', zone: 'classroom', period: 'class', trigger: { on: 'time', at: 0.25, target: 'teacher' }, speaker: 'friend',
     title: '실내화 바꿔 신기 놀이',
     text: '쉬는 시간, 친구들이 "실내화 바꿔 신기 게임!" 하며 교실 뒤에 모였어요.',
     options: [
       { text: '"실내화는 내 것만! 다른 게임 하자"', grade: 'good', motion: 'hurray', fx: { protect: 1, classMul: 0.9 } },
-      { text: '같이 바꿔 신으며 논다', grade: 'bad', fx: { risk: 12, spread: 1 } },
+      { text: '재미있으니까 친구들과 실내화를 바꿔 신으며 논다', grade: 'bad', fx: { risk: 12, spread: 1 } },
       { text: '옆에서 구경만 한다', grade: 'ok', fx: {} }],
     timeoutFx: { risk: 4 }, route: '접촉',
     results: {
@@ -1327,12 +1368,12 @@ const SITUATIONS = [
     rule: '실내화는 내 것만 신어요',
     why: '실내화 속에 남은 땀과 곰팡이가 다른 사람 발로 옮아요.' },
 
-  { id: 'c5_scratch', ch: 5, type: 'sudden', zone: 'classroom', period: 'class', trigger: { after: [8, 24] }, speaker: 'partner',
+  { id: 'c5_scratch', ch: 5, type: 'sudden', zone: 'classroom', period: 'class', trigger: { after: [4, 14] }, speaker: 'partner',
     title: '발 긁던 손',
     text: '짝꿍이 양말을 벗고 발가락 사이를 긁더니, 그 손으로 내 지우개를 집어요!',
     options: [
       { text: '"손부터 씻고 오자!" 하고 지우개는 닦아 둔다', grade: 'good', fx: { protect: 1 } },
-      { text: '돌려받은 지우개를 그냥 쓰고 얼굴을 만진다', grade: 'bad', fx: { hand: 30, risk: 6 } },
+      { text: '돌려받은 지우개를 그냥 쓰고, 가려운 얼굴을 손으로 만진다', grade: 'bad', fx: { hand: 30, risk: 6 } },
       { text: '나도 따라 발을 긁는다', grade: 'bad', motion: 'scratch', fx: { hand: 30, risk: 6 } }],
     timeoutFx: { hand: 30 }, route: '접촉',
     results: {
@@ -1345,8 +1386,8 @@ const SITUATIONS = [
   { id: 'c5_feet', ch: 5, type: 'judge', zone: 'hall', period: 'after_pe', trigger: { on: 'arrive', delay: 1 }, chart: 'handwash', speaker: 'partner',
     title: '체육 끝, 땀난 발', text: '체육이 끝났어요. 운동화 속 발이 땀으로 축축해요. 손에는 흙이 묻었어요.',
     options: [
-      { text: '비누로 손을 씻고, 여벌 양말로 갈아 신는다', grade: 'good', motion: 'wash', fx: { handSet: 0, wash: 1, prevent: 4 } },
-      { text: '그대로 급식실에 간다', grade: 'bad', fx: { hand: 10, risk: 6 } },
+      { text: '손을 씻고 여벌 양말로 갈아 신는다', grade: 'good', motion: 'wash', fx: { handSet: 0, wash: 1, prevent: 4 } },
+      { text: '배고프니까 그대로 급식실에 먼저 간다', grade: 'bad', fx: { hand: 10, risk: 6 } },
       { text: '손만 물로 헹군다', grade: 'ok', motion: 'wash', fx: { handMul: 0.5, water: 1 } }],
     timeoutFx: { hand: 10, risk: 4 }, route: '접촉',
     results: {
@@ -1362,7 +1403,7 @@ const SITUATIONS = [
     text: '밥을 먹는데 친구들이 무좀 약을 바르는 친구에게 "으, 발 냄새! 옮는다~" 하며 놀려요.',
     options: [
       { text: '"놀리지 마. 신발·수건만 따로 쓰면 돼"', grade: 'good', motion: 'hurray', fx: { protect: 1 } },
-      { text: '같이 코를 막고 놀린다', grade: 'bad', fx: {} },
+      { text: '다들 웃으니까 나도 같이 코를 막고 놀린다', grade: 'bad', fx: {} },
       { text: '모르는 척 밥만 먹는다', grade: 'ok', fx: {} }],
     timeoutFx: {}, route: '마음',
     results: {
@@ -1395,7 +1436,7 @@ const SITUATIONS = [
     options: [
       { text: '내 수건을 따로 꺼내 발을 말린다', grade: 'good', fx: { prevent: 4 } },
       { text: '아빠 발수건으로 쓱쓱 닦는다', grade: 'bad', fx: { risk: 14 } },
-      { text: '수건 없이 그냥 마르게 둔다', grade: 'ok', fx: { risk: 4 } }],
+      { text: '빨래를 줄이려고 수건 없이 그냥 마르게 둔다', grade: 'ok', fx: { risk: 4 } }],
     timeoutFx: { risk: 8 }, route: '접촉',
     results: {
       good: ['내 발은 보송하고 깨끗해요', '아빠가 "잘했다!" 하셔요', '가족 모두 발수건을 따로 써요', '무좀 걱정 없는 집!'],
@@ -1409,9 +1450,9 @@ const SITUATIONS = [
     title: '잠자기 전', speaker: 'adult_parent',
     text: '자기 전이에요. 발이 축축하고, 오늘 신은 운동화도 젖어 있어요.',
     options: [
-      { text: '발을 씻어 말리고, 운동화는 바람이 잘 드는 곳에 말려 둔다', grade: 'good', motion: 'hurray', fx: { prevent: 8 } },
+      { text: '발을 씻어 말리고, 운동화도 바람에 말린다', grade: 'good', motion: 'hurray', fx: { prevent: 8 } },
       { text: '젖은 양말을 신은 채로 잔다', grade: 'bad', fx: { risk: 10 } },
-      { text: '발만 씻고 운동화는 그대로 둔다', grade: 'ok', fx: { risk: 3 } }],
+      { text: '발만 씻고 운동화는 내일 신을 거라 현관에 그대로 둔다', grade: 'ok', fx: { risk: 3 } }],
     timeoutFx: { risk: 6 }, route: '몸 튼튼',
     results: {
       good: ['발도 운동화도 보송보송', '아침에 기분 좋게 신을 수 있어요', '내일도 건강하게 등교해요', '무좀 걱정 없는 하루!'],
@@ -1427,7 +1468,7 @@ const SITUATIONS = [
     text: '식탁 위에 어젯밤 꺼내 둔 우유가 그대로 있어요. 냄새가 조금 시큼해요.',
     options: [
       { text: '마시지 않고 엄마께 말씀드린다', grade: 'good', fx: { prevent: 5 } },
-      { text: '아까우니까 그냥 마신다', grade: 'bad', motion: 'stomach', fx: { risk: 16 } },
+      { text: '버리면 아까우니까 냄새를 참고 그냥 마신다', grade: 'bad', motion: 'stomach', fx: { risk: 16 } },
       { text: '맛만 조금 본다', grade: 'ok', fx: { risk: 8 } }],
     timeoutFx: { risk: 8 }, route: '음식',
     results: {
@@ -1470,13 +1511,13 @@ const SITUATIONS = [
     rule: '음식은 유통기한 날짜를 확인하고, 지난 것은 먹지 않아요',
     why: '날짜가 지난 음식에는 세균이 많이 자랐을 수 있어요.' },
 
-  { id: 'c6_bread', ch: 6, type: 'judge', zone: 'classroom', period: 'class', trigger: { on: 'time', at: 0.45, target: 'teacher' }, speaker: 'friend',
+  { id: 'c6_bread', ch: 6, type: 'judge', zone: 'classroom', period: 'class', trigger: { on: 'time', at: 0.25, target: 'teacher' }, speaker: 'friend',
     title: '가방 속 크림빵',
     text: '친구가 가방에서 어제 산 크림빵을 꺼내 "같이 먹자!" 해요. 하루 종일 따뜻한 가방에 있던 빵이에요.',
     options: [
       { text: '"크림빵은 금방 상해. 먹지 말고 버리자"', grade: 'good', fx: { protect: 1, prevent: 3 } },
-      { text: '반씩 나눠 먹는다', grade: 'bad', motion: 'stomach', fx: { risk: 14 } },
-      { text: '크림은 빼고 빵만 먹는다', grade: 'ok', fx: { risk: 7 } }],
+      { text: '친구가 준 거니까 반씩 나눠 먹는다', grade: 'bad', motion: 'stomach', fx: { risk: 14 } },
+      { text: '상한 건 크림이니까 크림만 빼고 빵은 먹는다', grade: 'ok', fx: { risk: 7 } }],
     timeoutFx: { risk: 8 }, route: '음식',
     results: {
       good: ['배가 편안해요', '친구도 빵을 버렸어요', '상하기 쉬운 음식을 아는 반이 돼요', '식중독 걱정 없는 교실!'],
@@ -1491,7 +1532,7 @@ const SITUATIONS = [
     text: '체육하다 목이 말라요. 친구가 "운동장 수돗가 물 그냥 마시자!" 해요!',
     options: [
       { text: '"물은 정수기에서 마시자" 하고 참는다', grade: 'good', fx: {} },
-      { text: '수돗가 물을 손으로 받아 마신다', grade: 'bad', fx: { risk: 12 } },
+      { text: '목이 너무 마르니까 수돗가 물을 손으로 받아 마신다', grade: 'bad', fx: { risk: 12 } },
       { text: '고인 물을 입에 대고 마신다', grade: 'bad', fx: { risk: 16 } }],
     timeoutFx: { risk: 10 }, route: '물',
     results: {
@@ -1522,7 +1563,7 @@ const SITUATIONS = [
     options: [
       { text: '떨어진 음식은 먹지 않고 치운다', grade: 'good', fx: {} },
       { text: '얼른 주워 먹는다', grade: 'bad', fx: { risk: 12 } },
-      { text: '후후 불고 먹는다', grade: 'bad', fx: { risk: 10 } }],
+      { text: '3초 안에 주웠으니 후후 불고 먹는다', grade: 'bad', fx: { risk: 10 } }],
     timeoutFx: { risk: 8 }, route: '음식',
     results: {
       good: ['배가 편안해요', '친구도 "3초는 틀린 말이구나!" 해요', '떨어진 음식은 치우는 반이 돼요', '식중독 걱정 없는 급식실!'],
@@ -1537,7 +1578,7 @@ const SITUATIONS = [
     options: [
       { text: '"녹았다 언 건 먹지 않을래"', grade: 'good', fx: { prevent: 3 } },
       { text: '싸니까 두 개 사 먹는다', grade: 'bad', motion: 'stomach', fx: { risk: 12 } },
-      { text: '친구 것을 한 입만 먹는다', grade: 'ok', fx: { risk: 5 } }],
+      { text: '내 건 안 사고 친구 것을 한 입만 얻어먹는다', grade: 'ok', fx: { risk: 5 } }],
     timeoutFx: { risk: 6 }, route: '음식',
     results: {
       good: ['배가 편안해요', '친구도 사지 않았어요', '음식 보관을 아는 친구가 늘어요', '식중독 걱정 없는 하굣길!'],
@@ -1551,7 +1592,7 @@ const SITUATIONS = [
     title: '배 아픈 동생', speaker: 'family_sibling',
     text: '동생이 배가 아파 화장실을 여러 번 다녀왔대요. 동생이 "내 과자 같이 먹을래?" 해요.',
     options: [
-      { text: '"고마워. 우리 둘 다 비누로 손부터 씻자!"', grade: 'good', motion: 'wash', fx: { handSet: 0, wash: 1, protect: 1 } },
+      { text: '"고마워. 비누로 손부터 씻자!"', grade: 'good', motion: 'wash', fx: { handSet: 0, wash: 1, protect: 1 } },
       { text: '안 씻은 손으로 과자를 같이 먹는다', grade: 'bad', fx: { hand: 30, eatHand: 0.4 } },
       { text: '과자만 받아서 그냥 먹는다', grade: 'ok', fx: { eatHand: 0.2 } }],
     timeoutFx: { eatHand: 0.3 }, route: '접촉',
@@ -1568,7 +1609,7 @@ const SITUATIONS = [
     text: '저녁에 고기를 구워 먹어요. 내 고기를 잘라 보니 속이 아직 빨개요.',
     options: [
       { text: '"더 익혀 주세요" 하고 다 익혀 먹는다', grade: 'good', fx: { prevent: 5 } },
-      { text: '배고파서 그냥 먹는다', grade: 'bad', motion: 'stomach', fx: { risk: 14 } },
+      { text: '배고프니까 조금 덜 익었어도 그냥 먹는다', grade: 'bad', motion: 'stomach', fx: { risk: 14 } },
       { text: '빨간 부분만 떼고 먹는다', grade: 'ok', fx: { risk: 5 } }],
     timeoutFx: { risk: 8 }, route: '음식',
     results: {
@@ -1584,7 +1625,7 @@ const SITUATIONS = [
     text: '자기 전에 출출해요. 부엌에 낮부터 밖에 꺼내 둔 김밥이 있어요.',
     options: [
       { text: '먹지 않고, 양치하고 일찍 잔다', grade: 'good', motion: 'hurray', fx: { prevent: 8 } },
-      { text: '김밥을 몰래 먹고 잔다', grade: 'bad', motion: 'stomach', fx: { risk: 12 } },
+      { text: '아까 남은 김밥이 아까워서 몰래 먹고 잔다', grade: 'bad', motion: 'stomach', fx: { risk: 12 } },
       { text: '늦게까지 게임하며 과자를 먹는다', grade: 'bad', fx: { risk: 6 } }],
     timeoutFx: { risk: 6 }, route: '몸 튼튼',
     results: {
@@ -1600,7 +1641,7 @@ const SITUATIONS = [
     text: '엄마가 예방 접종 수첩을 보시며 "파상풍 주사 맞을 때가 됐네. 주말에 병원 가자" 하셔요.',
     options: [
       { text: '"네! 미리 맞으면 몸이 지켜 줘요"', grade: 'good', motion: 'hurray', fx: { prevent: 8 } },
-      { text: '"주사 싫어요! 안 맞을래요"', grade: 'bad', fx: { risk: 10 } },
+      { text: '"주사 싫어요! 조심해서 안 다치면 되잖아요"', grade: 'bad', fx: { risk: 10 } },
       { text: '"다음에 다치면 그때 맞을래요"', grade: 'ok', fx: { risk: 5 } }],
     timeoutFx: { risk: 6 }, route: '예방 접종',
     results: {
@@ -1615,8 +1656,8 @@ const SITUATIONS = [
     title: '녹슨 못',
     text: '등굣길 공사장 옆에 녹슨 못이 떨어져 있어요. 친구가 "보물이다!" 하며 주우려 해요.',
     options: [
-      { text: '"만지지 마! 다칠 수 있어. 어른께 알리자"', grade: 'good', fx: { protect: 1, prevent: 3 } },
-      { text: '같이 주워 주머니에 넣는다', grade: 'bad', fx: { hand: 20, risk: 12 } },
+      { text: '"만지지 마! 어른께 알리자"', grade: 'good', fx: { protect: 1, prevent: 3 } },
+      { text: '신기하니까 같이 주워 주머니에 넣어 둔다', grade: 'bad', fx: { hand: 20, risk: 12 } },
       { text: '발로 툭 차서 치운다', grade: 'ok', fx: { risk: 4 } }],
     timeoutFx: { risk: 6 }, route: '상처',
     results: {
@@ -1632,7 +1673,7 @@ const SITUATIONS = [
     text: '뛰다가 넘어져 무릎이 까졌어요! 상처에 흙이 묻었어요!',
     options: [
       { text: '깨끗한 물로 씻고 어른께 알린다', grade: 'good', fx: { prevent: 4 } },
-      { text: '침을 발라 둔다', grade: 'bad', fx: { risk: 12 } },
+      { text: '할머니 말씀처럼 상처에 침을 발라 둔다', grade: 'bad', fx: { risk: 12 } },
       { text: '흙만 털고 그냥 간다', grade: 'bad', fx: { risk: 10 } }],
     timeoutFx: { risk: 10 }, route: '상처',
     results: {
@@ -1642,12 +1683,12 @@ const SITUATIONS = [
     rule: '다치면 깨끗한 물로 상처를 씻고 어른께 알려요',
     why: '흙이 묻은 상처로 파상풍균이 들어갈 수 있어요. 침에도 세균이 많아요.' },
 
-  { id: 'c7_myth', ch: 7, type: 'judge', zone: 'classroom', period: 'class', trigger: { on: 'time', at: 0.45, target: 'teacher' }, speaker: 'friend',
+  { id: 'c7_myth', ch: 7, type: 'judge', zone: 'classroom', period: 'class', trigger: { on: 'time', at: 0.25, target: 'teacher' }, speaker: 'friend',
     title: '파상풍은 옮는다?',
     text: '친구가 "무릎 다친 애 옆에 가면 파상풍 옮는대!" 하며 다친 친구를 피해요.',
     options: [
-      { text: '"파상풍은 사람끼리 안 옮아. 흙 속 균이 상처로 들어가는 거야"', grade: 'good', motion: 'hurray', fx: { protect: 1 } },
-      { text: '"으악!" 하고 같이 피한다', grade: 'bad', fx: {} },
+      { text: '"파상풍은 사람끼리 안 옮아. 괜찮아!"', grade: 'good', motion: 'hurray', fx: { protect: 1 } },
+      { text: '"으악! 옮겠다!" 하고 친구들과 같이 도망간다', grade: 'bad', fx: {} },
       { text: '모르는 척하고 내 할 일만 한다', grade: 'ok', fx: {} }],
     timeoutFx: {}, route: '마음',
     results: {
@@ -1658,12 +1699,12 @@ const SITUATIONS = [
     rule: '파상풍은 사람끼리 옮지 않아요. 다친 친구를 피하지 말고 도와요',
     why: '파상풍균은 흙·녹슨 물건에 살다가 상처로 들어와요. 사람에게서 사람으로 옮지 않아요.' },
 
-  { id: 'c7_pencil', ch: 7, type: 'sudden', zone: 'classroom', period: 'class', trigger: { after: [8, 24] }, speaker: 'partner',
+  { id: 'c7_pencil', ch: 7, type: 'sudden', zone: 'classroom', period: 'class', trigger: { after: [4, 14] }, speaker: 'partner',
     title: '연필 찌르기 장난',
     text: '짝꿍이 뾰족한 연필로 내 손등을 콕 찌르는 장난을 하려 해요!',
     options: [
-      { text: '"뾰족한 건 위험해! 하지 마" 하고 손을 뺀다', grade: 'good', fx: {} },
-      { text: '나도 같이 찌르며 장난친다', grade: 'bad', fx: { risk: 8 } },
+      { text: '"위험해! 하지 마" 하고 손을 뺀다', grade: 'good', fx: {} },
+      { text: '재미있어 보여서 나도 같이 살살 찌르며 장난친다', grade: 'bad', fx: { risk: 8 } },
       { text: '그냥 가만히 있는다', grade: 'bad', fx: { risk: 6 } }],
     timeoutFx: { risk: 6 }, route: '상처',
     results: {
@@ -1678,7 +1719,7 @@ const SITUATIONS = [
     text: '축구를 하다 넘어져 팔꿈치에 흙이 잔뜩 묻은 상처가 났어요!',
     options: [
       { text: '선생님께 말하고 수돗가에서 상처를 씻는다', grade: 'good', fx: { prevent: 5 } },
-      { text: '창피해서 숨기고 계속 뛴다', grade: 'bad', fx: { risk: 14 } },
+      { text: '창피하니까 아무 말 안 하고 숨긴 채 계속 뛴다', grade: 'bad', fx: { risk: 14 } },
       { text: '휴지로 피만 닦는다', grade: 'ok', fx: { risk: 6 } }],
     timeoutFx: { risk: 10 }, route: '상처',
     results: {
@@ -1695,7 +1736,7 @@ const SITUATIONS = [
     options: [
       { text: '다친 곳을 보여 드리고 소독받는다', grade: 'good', fx: { prevent: 6 } },
       { text: '"괜찮아요" 하고 그냥 나간다', grade: 'bad', fx: { risk: 10 } },
-      { text: '반창고만 받아 내가 붙인다', grade: 'ok', fx: { risk: 4 } }],
+      { text: '바쁘신 것 같아 반창고만 받아 내가 붙인다', grade: 'ok', fx: { risk: 4 } }],
     timeoutFx: { risk: 6 }, route: '상처',
     results: {
       good: ['소독하고 깨끗한 반창고를 붙였어요', '보건 선생님이 "잘 왔어" 하셔요', '다치면 보건실에 오는 친구가 늘어요', '상처가 덧나지 않아요'],
@@ -1709,7 +1750,7 @@ const SITUATIONS = [
     title: '체육 끝, 흙 묻은 손', text: '체육이 끝났어요. 손에 흙이 잔뜩 묻었어요. 다친 곳도 따끔해요.',
     options: [
       { text: '비누로 손을 씻고, 보건실에 들른다', grade: 'good', motion: 'wash', fx: { handSet: 0, wash: 1, prevent: 3 } },
-      { text: '흙 묻은 손으로 상처를 만져 본다', grade: 'bad', fx: { hand: 20, risk: 8 } },
+      { text: '얼마나 깊은지 흙 묻은 손으로 상처를 만져 본다', grade: 'bad', fx: { hand: 20, risk: 8 } },
       { text: '물로만 헹군다', grade: 'ok', motion: 'wash', fx: { handMul: 0.5, water: 1 } }],
     timeoutFx: { hand: 10 }, route: '상처',
     results: {
@@ -1741,7 +1782,7 @@ const SITUATIONS = [
     text: '저녁에 씻다 보니 낮에 다친 상처가 빨갛게 부었어요.',
     options: [
       { text: '엄마께 보여 드리고 소독한다', grade: 'good', fx: { prevent: 6 } },
-      { text: '혼날까 봐 숨긴다', grade: 'bad', fx: { risk: 12 } },
+      { text: '엄마가 걱정하실까 봐 긴팔로 가려 숨긴다', grade: 'bad', fx: { risk: 12 } },
       { text: '반창고만 새로 붙인다', grade: 'ok', fx: { risk: 4 } }],
     timeoutFx: { risk: 8 }, route: '상처',
     results: {
@@ -1756,8 +1797,8 @@ const SITUATIONS = [
     title: '잠자기 전', speaker: 'adult_parent',
     text: '오늘 많이 다쳤던 하루예요. 자기 전에 무엇을 할까요?',
     options: [
-      { text: '내일 안전하게 놀 방법을 생각하고 일찍 잔다', grade: 'good', motion: 'hurray', fx: { prevent: 8 } },
-      { text: '반창고를 떼고 상처를 긁는다', grade: 'bad', motion: 'scratch', fx: { risk: 10 } },
+      { text: '안전하게 놀 방법을 생각하고 일찍 잔다', grade: 'good', motion: 'hurray', fx: { prevent: 8 } },
+      { text: '간지러우니까 반창고를 떼고 상처를 살살 긁는다', grade: 'bad', motion: 'scratch', fx: { risk: 10 } },
       { text: '늦게까지 게임을 한다', grade: 'bad', fx: { risk: 6 } }],
     timeoutFx: { risk: 6 }, route: '몸 튼튼',
     results: {
@@ -1819,7 +1860,7 @@ const SITUATIONS = [
     title: '엄마가 간식을 가져오셨어요', speaker: 'adult_parent',
     text: '엄마가 간식을 가져다 주셨어요. 그런데 눈이 가렵고 눈곱이 껴요.',
     options: [
-      { text: '눈은 만지지 않고, 손부터 씻고 간식을 받는다', grade: 'good', motion: 'wash', fx: { handSet: 0, protectFamily: 1 } },
+      { text: '손부터 씻고 간식을 받는다', grade: 'good', motion: 'wash', fx: { handSet: 0, protectFamily: 1 } },
       { text: '눈 비빈 손으로 엄마 손을 꼭 잡는다', grade: 'bad', motion: 'rub_eyes', fx: { family: -30 } },
       { text: '엄마 수건으로 눈곱을 닦는다', grade: 'bad', fx: { family: -25 } }],
     timeoutFx: { family: -10 }, route: '접촉',
@@ -1851,7 +1892,7 @@ const SITUATIONS = [
     options: [
       { text: '약을 바르고, 바른 손은 비누로 씻는다', grade: 'good', motion: 'wash', fx: { handSet: 0, protectFamily: 1 } },
       { text: '가려워서 손으로 박박 긁는다', grade: 'bad', motion: 'scratch', fx: { family: -15, hand: 40 } },
-      { text: '약을 바르고 손은 그냥 둔다', grade: 'ok', fx: { family: -5, hand: 20 } }],
+      { text: '약을 발랐으니 됐다 하고 손은 그냥 둔다', grade: 'ok', fx: { family: -5, hand: 20 } }],
     timeoutFx: { family: -10 }, route: '접촉',
     results: {
       good: ['약을 바르니 덜 가려워요', '가족에게 곰팡이가 옮지 않아요', '가족 모두 안심해요', '약을 꾸준히 바르면 나아요'],
@@ -1881,8 +1922,8 @@ const SITUATIONS = [
     title: '엄마 슬리퍼', speaker: 'adult_parent',
     text: '엄마가 "베란다 나갈 때 엄마 슬리퍼 신으렴" 하셔요.',
     options: [
-      { text: '"제 무좀이 옮을 수 있어요. 제 슬리퍼 신을게요"', grade: 'good', fx: { protectFamily: 1 } },
-      { text: '엄마 슬리퍼를 그냥 신는다', grade: 'bad', fx: { family: -25 } },
+      { text: '"제 슬리퍼 신을게요" 하고 내 것만 신는다', grade: 'good', fx: { protectFamily: 1 } },
+      { text: '잠깐이니까 엄마 슬리퍼를 그냥 빌려 신는다', grade: 'bad', fx: { family: -25 } },
       { text: '맨발로 베란다에 나간다', grade: 'ok', fx: { family: -5 } }],
     timeoutFx: { family: -10 }, route: '접촉',
     results: {
@@ -1899,7 +1940,7 @@ const SITUATIONS = [
     options: [
       { text: '"오늘은 배가 아프니까 요리는 쉴게요"', grade: 'good', fx: { protectFamily: 1 } },
       { text: '손 안 씻고 반찬을 집어 먹으며 돕는다', grade: 'bad', fx: { family: -30 } },
-      { text: '손만 씻고 같이 만든다', grade: 'ok', fx: { family: -5 } }],
+      { text: '엄마를 돕고 싶으니까 손만 씻고 같이 만든다', grade: 'ok', fx: { family: -5 } }],
     timeoutFx: { family: -10 }, route: '음식',
     results: {
       good: ['푹 쉬니 배가 나아져요', '가족 음식이 깨끗해요', '가족 모두 건강해요', '아플 땐 음식 만들기를 쉬어요'],
@@ -1914,7 +1955,7 @@ const SITUATIONS = [
     text: '배가 아파 화장실에 다녀왔어요. 동생이 문 앞에서 "같이 놀자!" 하며 손을 내밀어요!',
     options: [
       { text: '"잠깐! 비누로 손부터 씻을게"', grade: 'good', motion: 'wash', fx: { handSet: 0, protectFamily: 1 } },
-      { text: '그냥 동생 손을 잡는다', grade: 'bad', fx: { family: -25 } },
+      { text: '동생이 기다리니까 얼른 그냥 손을 잡는다', grade: 'bad', fx: { family: -25 } },
       { text: '물만 묻히고 손을 잡는다', grade: 'bad', fx: { family: -10 } }],
     timeoutFx: { family: -20 }, route: '접촉',
     results: {
@@ -1946,7 +1987,7 @@ const SITUATIONS = [
     options: [
       { text: '녹슨 철망에 긁힌 것까지 다 말씀드린다', grade: 'good', fx: { protectFamily: 1 } },
       { text: '혼날까 봐 숨긴다', grade: 'bad', fx: { family: -10 } },
-      { text: '"잘 기억이 안 나요" 한다', grade: 'ok', fx: { family: -5 } }],
+      { text: '"잘 기억이 안 나요. 그냥 넘어졌어요" 한다', grade: 'ok', fx: { family: -5 } }],
     timeoutFx: { family: -5 }, route: '상처',
     results: {
       good: ['엄마가 동네에 위험한 곳을 알리셨어요', '동생도 그곳을 피해요', '이웃 친구들도 안전해져요', '위험한 곳을 알리면 모두 안전해요'],
@@ -1960,9 +2001,9 @@ const SITUATIONS = [
     title: '다음부터는?', speaker: 'adult_parent',
     text: '치료를 받고 쉬고 있어요. 다음부터 어떻게 하면 좋을까요?',
     options: [
-      { text: '예방 접종을 제때 맞고, 다치면 바로 씻고 알린다', grade: 'good', motion: 'hurray', fx: { protectFamily: 1 } },
+      { text: '접종을 제때 맞고, 다치면 바로 알린다', grade: 'good', motion: 'hurray', fx: { protectFamily: 1 } },
       { text: '다쳐도 숨기고 혼자 해결한다', grade: 'bad', fx: { family: -10 } },
-      { text: '밖에서 절대 안 논다', grade: 'ok', fx: {} }],
+      { text: '다치면 안 되니까 밖에서 절대 안 논다', grade: 'ok', fx: {} }],
     timeoutFx: {}, route: '예방 접종',
     results: {
       good: ['몸에 방패가 생기고 상처도 잘 관리해요', '가족이 안심해요', '친구들에게도 알려 줄 거예요', '파상풍 걱정 없는 학교!'],
@@ -2000,6 +2041,12 @@ const ENDINGS = [
   { min: 50, key: 'ending_mid', title: '몇 명이 결석했어요', text: '몇몇 자리가 비어 있어요. 친구들이 걱정하고 있어요.' },
   { min: 0, key: 'ending_low', title: '다시 도전!', text: '많은 친구가 집에서 쉬고 있어요. 내일은 더 잘 지켜 봐요!' },
 ];
+// 옮지 않는 병(챕터 7 파상풍)의 엔딩: 상처 관리 점수로
+const ENDINGS_SAFE = [
+  { min: 80, key: 'ending_good', title: '상처 관리 대장!', text: '다쳐도 바로 씻고 어른께 알렸어요. 친구들도 따라 배워요.' },
+  { min: 50, key: 'ending_mid', title: '조금 아쉬운 상처 관리', text: '몇 번은 상처를 그냥 두었어요. 작은 상처도 바로 씻어요.' },
+  { min: 0, key: 'ending_low', title: '다시 도전!', text: '상처를 그냥 두면 흙 속 병원체가 들어올 수 있어요. 다시 해 봐요!' },
+];
 // 비말·접촉 등 경로 이름표 색
 const ROUTE_COLOR = { '알아 두기': '#8a6fd1','접촉': '#ff8a5b', '비말': '#4a90e2', '공기': '#5bc0be', '물': '#3aa0ff', '침': '#e66fa8', '상처': '#a5764a', '몸 튼튼': '#57c26b', '마음': '#f2a93b', '음식': '#4fbf6a' };
 
@@ -2017,7 +2064,7 @@ const dist = function (ax, ay, bx, by) { return Math.hypot(ax - bx, ay - by); };
 const SIT = {}; SITUATIONS.forEach(function (s) { SIT[s.id] = s; });
 
 /* ---------- 설정(선생님 메뉴) ---------- */
-const SET = Object.assign({ timeMul: 1, sudden: true, joystick: true, grid: false, showTend: false, sound: true, className: '' },
+const SET = Object.assign({ timeMul: 1, sudden: true, joystick: true, grid: false, showTend: false, sound: true, className: '', unlockAll: false },
   (function () { try { return JSON.parse(localStorage.getItem('sg_settings') || '{}'); } catch (e) { return {}; } })());
 function saveSet() { try { localStorage.setItem('sg_settings', JSON.stringify(SET)); } catch (e) {} applyClassName(); }
 function applyClassName() { if (typeof ZONES !== 'undefined') { ZONES.classroom.name = ((SET.className || '').trim() || '우리 반') + ' 교실'; ZONES.hall.staticCanvas = null; } }
@@ -2560,6 +2607,11 @@ function drawDeco(g, z, d) {
 const OBJ_IMG = { sink: 'obj_sink', mask_box: 'obj_mask_box', tissue: 'obj_tissue', trash: 'obj_trash', purifier: 'obj_water_purifier', ball: 'obj_ball', towel: 'obj_towel', bandage: 'obj_bandage', tray: 'obj_tray' };
 function drawObject(g, o) {
   const X = o.tx * TILE, Y = o.ty * TILE, W = o.w * TILE, H = o.h * TILE;
+  // 여러 친구가 같이 만진 물건: 병원체가 살짝 보여요
+  if (!S.sickDay && (o.type === 'ball' || o.type === 'toys' || o.type === 'knob') && CH().key !== 'tetanus') {
+    const gk = 'germ_' + (CH().key === 'mix' ? 'cold' : CH().key);
+    g.save(); g.globalAlpha = 0.85; drawGerm(g, gk, X + W / 2 + 22, Y - 6 + Math.sin(animT * 3 + o.tx) * 5, 22); g.restore();
+  }
   if (o.art && IMG[Z().bg]) {   // 배경 그림에 이미 그려진 물건: 창문이 열렸을 때 바람만 그린다
     if (o.type === 'window' && o.open) { g.strokeStyle = 'rgba(255,255,255,.85)'; g.lineWidth = 3; for (let k = 0; k < 2; k++) { const yy = Y + 20 + k * 18 + Math.sin(animT * 3 + k) * 3; g.beginPath(); g.moveTo(X + 40, yy); g.quadraticCurveTo(X + 60, yy - 8, X + 84, yy); g.stroke(); } g.lineWidth = 1; }
     return;
@@ -2618,7 +2670,7 @@ function drawCharacter(g, c) {
   let rec = null, sheetRec = null;
   if (m && c.isPlayer) rec = IMG['motion_' + m.name] || null;
   if (!rec) {
-    if (c.isPlayer && IMG.player_walk && moving && !m) sheetRec = IMG.player_walk;
+    if (c.isPlayer && IMG.player_walk && moving && !m && c.faceState() === 'healthy') sheetRec = IMG.player_walk;
     else rec = firstImg.apply(null, c.imgKeys());
   }
   g.save(); g.translate(x, y - bounce - jump); g.rotate(rot);
@@ -2649,6 +2701,16 @@ function drawCharacter(g, c) {
     if (mr) g.drawImage(mr.img, x - 22, my - 12, 44, 44 * mr.h / mr.w);
     else { g.fillStyle = '#fff'; rr(g, x - 20, my - 10, 40, 20, 8); g.fill(); g.strokeStyle = '#9fc3e6'; g.lineWidth = 2; g.stroke(); g.lineWidth = 1; }
   }
+  // 손 세균이 많으면 손 옆에 작은 병원체가 보여요 (눈에 안 보이는 병원체를 보이게)
+  if (c.isPlayer && !S.sickDay && S.hand >= 30) {
+    const n = S.hand >= 70 ? 3 : S.hand >= 50 ? 2 : 1, gk = 'germ_' + (CH().key === 'mix' ? 'cold' : CH().key);
+    for (let i = 0; i < n; i++) {
+      const side = i % 2 ? 1 : -1, a = animT * 2.2 + i * 2.1;
+      drawGerm(g, gk, x + side * (32 + Math.sin(a) * 5), top + H * 0.6 + Math.cos(a) * 6 - i * 12, 32);
+    }
+  }
+  // 챕터 7: 상처를 잘 관리하면 무릎에 반창고
+  if (c.isPlayer && S.bandage && IMG.obj_bandage) { const br = IMG.obj_bandage; g.drawImage(br.img, x - 4, top + H * 0.8, 26, 26 * br.h / br.w); }
   // 모션 효과 (그림이 없어도 보이게)
   if (m) drawMotionFx(g, c, m, x, top, H);
   if (c.isPlayer) label(g, '나', x, y + 18, 16, '#5a3b00', 'rgba(255,214,90,.95)');
@@ -2703,7 +2765,7 @@ function makeFriends() {
     const f = makeChar({
       id: 'f' + i, tend: t, look: looks[i], sick: false, present: false, seat: seats[i], color: colors[i % colors.length],
       hand: { good: 10, some: 30, poor: 60 }[t], speed: rnd(80, 120), coughT: rnd(3, 9), wait: rnd(0, 2), mode: 'idle', worried: false,
-      faceState: function () { return this.sick ? 'sick' : this.worried ? 'worried' : 'healthy'; },
+      faceState: function () { return this.sick ? 'sick' : (this.worried || this.cough) ? 'worried' : 'healthy'; },
       imgKeys: function () { const f = this.faceState(); return f === 'sick' ? ['friend' + n + '_sick', 'friend' + n + '_healthy'] : f === 'worried' ? ['friend' + n + '_worried', 'friend' + n + '_healthy'] : ['friend' + n + '_healthy']; },
     });
     f.worriedKey = 'friend' + n + '_worried';
@@ -2712,7 +2774,7 @@ function makeFriends() {
   });
   // 처음부터 아픈 친구 (짝꿍 빼고, 잘 안 지키는 친구부터)
   const cand = shuffle(friends.filter(function (f) { return !f.partner; })).sort(function (a, b) { return (b.tend === 'poor') - (a.tend === 'poor'); });
-  for (let i = 0; i < CH().startSick && i < cand.length; i++) cand[i].sick = true;
+  for (let i = 0; i < CH().startSick && i < cand.length; i++) { cand[i].sick = true; cand[i].startSick = true; }
 }
 const MY_SEAT = [8, 8];
 function classSeats() {   // 배경 그림의 짝 책상 12개 뒤 의자 칸
@@ -2743,9 +2805,19 @@ function enterZone(id, spawn) {
       faceState: function () { return (n.id === 'sib' && (S.family < 70 || [3, 4, 6].indexOf(S.chapter) >= 0)) || n.id === 'sib2' ? 'sick' : 'healthy'; },
       imgKeys: function () { return [n.img]; } });
   });
+  sendSickHome();
   placeFriends(id);
   FX.droplets.length = 0; FX.foots.length = 0; FX.winds.length = 0;
   hud(true);
+}
+// 아픈 친구는 1~2교시까지만 학교에 있다가 보건실을 거쳐 집에 가서 쉬어요 (그다음 장소부터 빈자리)
+function sendSickHome() {
+  if (S.sickDay) return;
+  const pi = DAY_PLANS[S.planKey].findIndex(function (q) { return q.id === 'class'; });
+  if (pi < 0 || S.periodIdx <= pi) return;
+  const go = friends.filter(function (f) { return f.sick && !f.absent; });
+  go.forEach(function (f) { f.absent = true; f.present = false; f.cough = false; });
+  if (go.length) toast('아픈 친구 ' + go.length + '명은 보건실에 들렀다가 집에 가서 쉬어요. 자리가 비었어요');
 }
 function placeFriends(id) {
   friends.forEach(function (f) { f.present = false; f.path = null; f.mode = 'idle'; f.task = null; f.washT = 0; f.freeze = 0; f.motion = null; });
@@ -2792,12 +2864,12 @@ function resetDay() {
     periodIdx: 0, periodT: 0, zoneT: 0, hand: 20, air: 90, exposure: 0, careless: 0, prevent: 0, mask: false,
     washCount: 0, waterCount: 0, done: {}, log: [], leftovers: [], classFactor: 1, partnerFactor: 1, protect: 0,
     later: [], suddenQ: [], suddenRT: [], ate: {}, airSum: 0, airT: 0, ending: false, dialog: null, afterResults: [],
-    pendingExit: null, inDroplet: 0, ambientSpread: 0, family: 100, familyProtect: 0, resting: false, firstWindow: {}, firstWater: false, mode: 'play',
+    pendingExit: null, washGameDone: false, bandage: false, inDroplet: 0, ambientSpread: 0, family: 100, familyProtect: 0, resting: false, firstWindow: {}, firstWater: false, mode: 'play',
   });
   for (const id in ZONES) ZONES[id].objects.forEach(function (o) { o.open = false; });
 }
 function startChapter(no) {
-  S.chapter = no; S.score = 0; S.sickDay = false; S.planKey = no; S.infected = false;
+  S.chapter = no; S.score = 0; S.sickDay = false; S.planKey = no; S.infected = false; S.multi = null;
   resetDay(); S.scene = 'intro'; S.mode = 'intro'; makePlayer(); makeFriends();
   showChapterIntro(no);
 }
@@ -2806,6 +2878,64 @@ function beginDay() {
   S.scene = 'play'; S.mode = 'play';
   startPeriod(0);
   setJoystick();
+  if (S.multi) toast('3일 도전 · ' + S.multi.day + '일째');
+}
+/* ---------- 3일 이어서 하기: 반 친구들 상태가 다음 날로 이어져요 ---------- */
+function dayLabel() { return S.multi ? ' (' + S.multi.day + '일째)' : ''; }
+// 하루가 지나면: 아픈 친구는 집에서 쉬고(빈자리), 이틀 쉬면 다 나아서 돌아와요. 밖에서 감기 기운이 생긴 친구가 1명 새로 와요
+function advanceFriends() {
+  let home = 0, back = 0;
+  friends.forEach(function (f) {
+    f.startSick = false; f.cough = false;
+    if (f.sick) {
+      f.sickDays = (f.sickDays || 0) + 1;
+      if (f.sickDays >= 2) { f.sick = false; f.absent = false; f.home = false; f.immune = true; back++; }
+      else { f.absent = true; f.home = true; home++; }
+    } else { f.absent = false; f.home = false; }
+  });
+  let fresh = 0;
+  if (CH().spread) {
+    const c = shuffle(friends.filter(function (f) { return !f.sick && !f.immune && !f.partner; }))[0];
+    if (c) { c.sick = true; c.startSick = true; fresh = 1; }
+  }
+  return { home: home, back: back, fresh: fresh };
+}
+function nextSchoolDay() {
+  S.multi.day++;
+  const r = advanceFriends();
+  S.sickDay = false; S.planKey = S.chapter; S.infected = false;
+  resetDay(); player.speed = 200; S.scene = 'intro'; S.mode = 'intro';
+  $('#l-health').textContent = '반 건강';
+  const ov = showOverlay('<div class="panel" style="text-align:center"><h1>3일 도전 · ' + S.multi.day + '일째 아침</h1>' +
+    '<div class="learn" style="font-size:24px;text-align:left">' +
+    (r.home ? '🏠 어제 아팠던 친구 <b>' + r.home + '명</b>은 오늘 집에서 쉬어요. 교실에 빈자리가 생겨요.<br>' : '') +
+    (r.back ? '🎉 푹 쉰 친구 <b>' + r.back + '명</b>이 다 나아서 학교에 와요.<br>' : '') +
+    (r.fresh ? '🤧 감기 기운이 있는 친구가 <b>1명</b> 새로 생겼어요. 오늘도 수칙을 지켜 막아 봐요!<br>' : '') +
+    '지금 반 건강: <b>' + classHealth() + '%</b></div>' +
+    '<button class="big y" data-primary="1" id="go">학교 가기</button></div>', 'dim');
+  ov.querySelector('#go').addEventListener('click', function () { closeOverlay(); beginDay(); });
+  S.readText = ov.querySelector('.panel').innerText;
+}
+function multiButtons() {
+  const m = S.multi;
+  if (m.day >= m.total) return [{ text: '3일 결과 보기', cls: 'g', fn: showMultiSummary }];
+  if (S.infected) return [{ text: '다음 날(' + (m.day + 1) + '일째): \'아픈 나\' 날', cls: 'y', fn: function () { m.day++; startSickDay(); } }];
+  return [{ text: '다음 날(' + (m.day + 1) + '일째) 학교 가기', cls: 'g', fn: nextSchoolDay }];
+}
+function showMultiSummary() {
+  const m = S.multi, ch = CH();
+  const bars = m.hist.map(function (h) {
+    const v = h.sick ? h.family : h.health;
+    return '<div class="md"><span class="md-v">' + v + '%</span><i style="height:' + Math.round(v * 1.8) + 'px;background:' + (h.sick ? '#f2a93b' : v >= 80 ? '#57c26b' : v >= 50 ? '#f2c14e' : '#ff8a7a') + '"></i>' +
+      '<b>' + h.day + '일째</b><small>' + (h.sick ? '아픈 나 날<br>가족 건강' : (ch.spread ? '반 건강' : '지킨 수칙') + '<br>나: ' + (h.inf ? '걸림' : '건강')) + '</small></div>';
+  }).join('');
+  const last = m.hist.filter(function (h) { return !h.sick; }).slice(-1)[0], first = m.hist[0];
+  const msg = last && first && last.health >= first.health ? '아픈 친구는 집에서 쉬고, 나는 수칙을 지켜서 우리 반이 점점 건강해졌어요!'
+    : '아픈 친구가 늘었어요. 손 씻기·기침 예절을 지키면 다음엔 반 건강이 올라갈 거예요.';
+  showPages([function () {
+    return '<h1>3일 도전 결과 · ' + ch.name + '</h1><div class="mdays">' + bars + '</div><p style="font-size:24px;font-weight:700;text-align:center">' + msg + '</p>' +
+      '<div class="learn">아픈 친구가 <b>집에서 쉬면</b> 다른 친구에게 덜 옮아요. 푹 쉰 친구는 <b>다 나아서</b> 다시 학교에 와요.<br>내가 수칙을 지키면 <b>나도, 우리 반도</b> 지킬 수 있어요.</div>';
+  }], null, (S.multi = null, afterButtons()));
 }
 function startPeriod(i, spawn) {
   S.periodIdx = i; S.periodT = 0;
@@ -2820,7 +2950,7 @@ function startPeriod(i, spawn) {
   // 앞 선택이 뒤 상황을 바꿈
   S.later = S.later.filter(function (l) {
     if (l.period !== P.id) return true;
-    if (l.partnerSick) { const p = partner(); if (p && !p.sick) { p.sick = true; } }
+    if (l.partnerSick) { const p = partner(); if (p && !p.sick && !p.immune) { p.sick = true; } }
     if (l.spread) {
       const src = presentFriends().find(function (f) { return f.sick; });
       spreadFrom(src ? { x: src.x, y: src.y - 70 } : { x: player.x, y: player.y - 60 }, l.spread, false);
@@ -2886,7 +3016,7 @@ function addHand(v) { S.hand = clamp(S.hand + v, 0, 100); }
 function addRisk(actual, careless) { S.exposure += actual; S.careless += careless == null ? actual : careless; }
 function riskNow() { const ch = CH(); return clamp(ch.power + S.exposure - S.prevent + S.hand * 0.15 + (S.inDroplet > 0 ? 15 : 0), 0, 100); }
 function chance(R) { return clamp(RISK.minChance + (RISK.maxChance - RISK.minChance) * R / 100, RISK.minChance, RISK.maxChance); }
-function addScore(n) { S.score = Math.max(0, (S.score || 0) + n); }
+function addScore(n) { S.score = Math.max(0, (S.score || 0) + n); hud(true); }
 function floatText(x, y, t, c) { FX.floats.push({ x: x, y: y, t: 0, text: t, color: c || '#2d5ca8' }); }
 function playMotion(ent, name, dur) { if (!name) return; ent.motion = { name: name, t: 0, dur: dur || 1.6 }; if (name === 'cough') SFX.cough(); if (name === 'wash') SFX.bubble(); }
 function eat(where) {
@@ -3003,20 +3133,29 @@ function openSituation(s) {
 }
 // 상황에 나오는 친구를 내 앞에 세움 (friendAhead: 가까운 친구, sickFriend: 잘 안 지키는 친구부터)
 function runSetup(s) {
-  S.aheadFriend = null; S.setupRestore = null;
+  S.aheadFriend = null; S.setupRestore = null; S.setupFail = null;
   if (s.setup !== 'friendAhead' && s.setup !== 'sickFriend') return;
   let c = presentFriends().filter(function (f) { return !f.partner; });
+  // 아픈 친구 역할: 지금 안 보이는 아픈 친구(집에 가는 중·등굣길에 없는)도 데려와서 맡김 → 건강한 친구가 괜히 아파지지 않게
+  if (s.setup === 'sickFriend') c = c.concat(friends.filter(function (f) { return !f.partner && f.sick && !f.present && !f.home; }));
   // 아픈 친구 역할은 이미 아픈 친구가 먼저 맡음 (연출 때문에 건강한 친구가 아파지지 않게)
   if (s.setup === 'sickFriend') c.sort(function (a, b) { return (b.sick - a.sick) || ((b.tend === 'poor') - (a.tend === 'poor')); });
-  else c.sort(function (a, b) { return dist(a.x, a.y, player.x, player.y) - dist(b.x, b.y, player.x, player.y); });
+  else c.sort(function (a, b) { return (a.sick - b.sick) || (dist(a.x, a.y, player.x, player.y) - dist(b.x, b.y, player.x, player.y)); });   // 잠깐 콜록이는 역할은 건강한 친구가 (이불 그림이 안 나오게)
   const pf = c[0]; if (!pf) return;
+  if (!pf.present) { pf.present = true; pf.absent = false; pf.mode = 'idle'; }
   const ax = player.x + player.face * 90;
   pf.x = walkAt(ax, player.y) ? ax : player.x; pf.y = walkAt(ax, player.y) ? player.y : player.y - 70;
   pf.path = null; pf.freeze = 6; pf.face = -player.face;
-  const was = pf.sick;
-  if (!s.keepHealthy) pf.sick = true; S.aheadFriend = pf;
-  // 잠깐 콜록인 친구: 내가 잘 대처하면 그 친구는 다시 건강 (놀이용 연출이 반 건강을 깎지 않게)
-  if (s.setup === 'friendAhead') S.setupRestore = function () { pf.sick = was; };
+  S.aheadFriend = pf;
+  // 잠깐 콜록이는 친구(friendAhead): 이불 그림(아픈 날) 대신 걱정 얼굴로, 반 건강에도 안 셈.
+  // 내가 잘 대처하면 그대로 건강, 아니면 그 친구도 병에 걸림
+  if (s.setup === 'friendAhead') {
+    if (!s.keepHealthy && !pf.sick) {
+      pf.cough = true;
+      S.setupRestore = function () { pf.cough = false; };
+      S.setupFail = function () { pf.cough = false; pf.sick = true; };
+    }
+  } else if (!s.keepHealthy && !pf.sick) { pf.sick = true; pf.startSick = true; pf.immune = false; }   // 이야기 속 '아픈 친구'는 내 탓이 아니니 처음부터 아팠던 친구처럼 셈
 }
 function fireSudden(s, already) {
   if (!SET.sudden) { S.done[s.id] = true; return; }
@@ -3073,6 +3212,9 @@ function resolveDialog(opt) {
   closeOverlay(); $('#flash').classList.remove('on'); S.timeScale = 1; S.dialog = null;
   const grade = opt ? opt.grade : 'timeout';
   const fx = opt ? opt.fx : s.timeoutFx;
+  if (grade === 'good' && ['c7_trip', 'c7_fall', 'c7_nurse'].indexOf(s.id) >= 0 && !S.bandage) {
+    S.bandage = true; S.afterResults.push(function () { toast('상처를 깨끗이 씻고 반창고를 붙였어요 🩹'); playMotion(player, 'hurray', 1); });
+  }
   // 점수
   let gain = grade === 'good' ? 100 : grade === 'ok' ? 40 : 0;
   if (d.sudden && opt) S.suddenRT.push(rt);
@@ -3082,7 +3224,8 @@ function resolveDialog(opt) {
   S.careless += worstRisk(s);
   applyFx(fx || {}, s, opt);
   if (grade === 'good' && S.setupRestore) S.setupRestore();
-  S.setupRestore = null;
+  else if (grade !== 'good' && S.setupFail) { const sf = S.setupFail; S.afterResults.push(sf); }
+  S.setupRestore = null; S.setupFail = null;
   if (grade === 'good') { SFX.ding(); FX.shields.push({ t: 0 }); } else SFX.boo();
   if (opt && opt.motion) S.afterResults.push(function () { playMotion(player, opt.motion); });
   if (!opt && s.options.some(function (o) { return o.motion === 'cough'; })) S.afterResults.push(function () { playMotion(player, 'cough'); });
@@ -3104,7 +3247,7 @@ function applyFx(f, s, opt) {
   if (f.hand) addHand(f.hand);
   if (f.handMul != null) S.hand = Math.round(S.hand * f.handMul);
   if (f.handSet != null) S.hand = f.handSet;
-  if (f.wash) S.washCount++;
+  if (f.wash) { S.washCount++; if (!S.washGameDone) { S.washGameDone = true; S.afterResults.push(function () { washGame(null); }); } }
   if (f.water) S.waterCount++;
   if (f.eatHand) S.exposure += S.hand * f.eatHand;
   if (f.risk) S.exposure += f.risk;
@@ -3123,7 +3266,7 @@ function applyFx(f, s, opt) {
     const hf = S.aheadFriend;
     S.afterResults.push(function () { hf.absent = true; hf.present = false; hf.sick = true; toast('친구가 보건실에 갔다가 집에 가서 쉬어요'); });
   }
-  if (f.classSpread) { const c = shuffle(friends.filter(function (x) { return !x.sick; })).slice(0, f.classSpread); c.forEach(function (x) { x.sick = true; }); }
+  if (f.classSpread) { const c = shuffle(friends.filter(function (x) { return !x.sick && !x.immune && !x.absent; })).slice(0, f.classSpread); c.forEach(function (x) { x.sick = true; }); }
   if (f.spread || f.partnerSick) {
     const n = (f.spread || 0), ps = !!f.partnerSick;
     S.afterResults.push(function () { spreadFrom({ x: player.x, y: player.y - 60 }, n, ps); });
@@ -3135,11 +3278,11 @@ function applyFx(f, s, opt) {
   if (f.dropletOnMe) S.afterResults.push(function () { if (S.aheadFriend) { playMotion(S.aheadFriend, 'cough'); addDroplet(S.aheadFriend, true, true); } });
 }
 // 기침 침방울로 저절로 옮는 친구 수: 잘 지킨 날은 1명까지, 안 지킨 선택이 있으면 2명까지
-function ambientCap() { return S.log.some(function (l) { return l.grade !== 'good'; }) ? 2 : 1; }
+function ambientCap() { const h = healthLog(); return h.filter(function (l) { return l.grade !== 'good'; }).length > h.length * 0.2 ? 2 : 1; }
 function spreadFrom(src, n, partnerFirst) {
-  let cands = presentFriends().filter(function (f) { return !f.sick; });
+  let cands = presentFriends().filter(function (f) { return !f.sick && !f.immune; });
   const visible = cands.length > 0;
-  if (!visible) cands = friends.filter(function (f) { return !f.sick; });
+  if (!visible) cands = friends.filter(function (f) { return !f.sick && !f.immune && !f.home; });
   cands.sort(function (a, b) { return dist(a.x, a.y, src.x, src.y) - dist(b.x, b.y, src.x, src.y); });
   const p = partner();
   if (partnerFirst && p && !p.sick) { cands = [p].concat(cands.filter(function (f) { return f !== p; })); n += 1; }
@@ -3213,9 +3356,71 @@ function openWashPanel() {
     '<button class="opt" data-w="water"><b>2</b><span>물로만 후다닥 (손 세균 절반)</span></button>' +
     '<button class="opt" data-w="no"><b>3</b><span>그만두기</span></button></div>', 'dim');
   ov.querySelectorAll('.opt').forEach(function (b) {
-    b.addEventListener('click', function () { closeOverlay(); S.mode = 'play'; if (b.dataset.w !== 'no') wash(b.dataset.w === 'soap'); });
+    b.addEventListener('click', function () {
+      closeOverlay(); S.mode = 'play';
+      if (b.dataset.w === 'soap') washGame(function () { wash(true); });
+      else if (b.dataset.w === 'water') wash(false);
+    });
   });
   S.readText = '세면대예요. 1번 비누로 꼼꼼히, 2번 물로만, 3번 그만두기';
+}
+/* ---------- 비누 손 씻기 미니게임: 문질러서 거품을 내면 병원체가 사라져요 ---------- */
+const WASH_STEPS = ['손바닥', '손등', '손가락 사이', '엄지', '손톱 밑', '손목'];
+function washGame(onDone) {
+  S.mode = 'wash';
+  const keys = ['cold', 'flu', 'eye', 'hfmd', 'foot', 'food', 'tetanus'];
+  const gk = keys.indexOf(CH().key) >= 0 ? CH().key : null;
+  const germs = [];
+  for (let i = 0; i < 9; i++) germs.push({ k: gk || pick(keys), x: rnd(12, 82), y: rnd(10, 72) });
+  const ov = showOverlay('<div class="panel washg">' +
+    '<h2>🧼 비누로 30초 손 씻기!</h2><p class="wg-tip">손 위를 <b>문질러요</b> (손가락으로 쓱쓱, 또는 여러 번 톡톡)</p>' +
+    '<div class="wg-steps">' + WASH_STEPS.map(function (t, i) { return '<span data-st="' + i + '">' + (i + 1) + '. ' + t + '</span>'; }).join('') + '</div>' +
+    '<div class="wg-area"><img class="wg-hands" src="assets/objects/obj_hands_dirty.png" alt=""><img class="wg-hands wg-soap" src="assets/objects/obj_hands_soap.png" alt="">' +
+    germs.map(function (g, i) { return '<img class="wg-germ" data-g="' + i + '" src="assets/germs/germ_' + g.k + '.png" style="left:' + g.x + '%;top:' + g.y + '%" alt="">'; }).join('') +
+    '</div><div class="wg-bar"><i></i></div><div class="wg-sec">0초 / 30초</div></div>', 'dim');
+  const area = ov.querySelector('.wg-area'), bar = ov.querySelector('.wg-bar i'), sec = ov.querySelector('.wg-sec');
+  let prog = 0, last = null, finished = false;
+  const gEls = [].slice.call(ov.querySelectorAll('.wg-germ')), soapImg = ov.querySelector('.wg-soap');
+  const add = function (v, x, y) {
+    if (finished) return;
+    prog = Math.min(1, prog + v);
+    bar.style.width = Math.round(prog * 100) + '%';
+    soapImg.style.opacity = clamp((prog - 0.08) / 0.3, 0, 1);
+    sec.textContent = Math.round(prog * 30) + '초 / 30초';
+    const st = Math.min(WASH_STEPS.length - 1, Math.floor(prog * WASH_STEPS.length));
+    ov.querySelectorAll('[data-st]').forEach(function (e, i) { e.classList.toggle('on', i === st); e.classList.toggle('ok', i < st || prog >= 1); });
+    const gone = Math.floor(prog * gEls.length + 0.001);
+    gEls.forEach(function (e, i) { if (i < gone && !e.classList.contains('gone')) { e.classList.add('gone'); SFX.pop(); } });
+    if (x != null && Math.random() < 0.5) {
+      const r = area.getBoundingClientRect(), b = document.createElement('span');
+      b.className = 'wg-bub'; b.style.left = (x - r.left) + 'px'; b.style.top = (y - r.top) + 'px';
+      const z = rnd(18, 46); b.style.width = b.style.height = z + 'px'; area.appendChild(b);
+      setTimeout(function () { b.remove(); }, 1200);
+    }
+    if (prog >= 1) finish();
+  };
+  let closed = false;
+  const close = function () {
+    if (closed) return; closed = true;
+    closeOverlay(); S.mode = 'play'; S.washFinish = null; S.washKey = null;
+    if (onDone) onDone();
+    if (S.pendingExit && S.mode === 'play') { const ex = S.pendingExit; S.pendingExit = null; tryExit(ex); }
+  };
+  const finish = function () {
+    if (finished) return; finished = true;
+    ov.querySelector('.wg-tip').innerHTML = '<b style="color:#2f8a41">반짝반짝! 병원체가 모두 사라졌어요 ✨</b>';
+    setTimeout(close, 900);
+  };
+  S.washFinish = function () { add(1); close(); };   // (시험용) 바로 끝내기
+  S.washKey = function () { add(0.06); };
+  area.addEventListener('pointerdown', function (e) { SFX.init(); last = { x: e.clientX, y: e.clientY }; add(0.035, e.clientX, e.clientY); });
+  area.addEventListener('pointermove', function (e) {
+    if (!last) { last = { x: e.clientX, y: e.clientY }; return; }
+    const d = Math.hypot(e.clientX - last.x, e.clientY - last.y); last = { x: e.clientX, y: e.clientY };
+    if (e.buttons || e.pointerType === 'touch') add(Math.min(d, 60) / 2600, e.clientX, e.clientY);
+  });
+  area.addEventListener('pointerup', function () { last = null; });
+  S.readText = '비누로 30초 손 씻기! 손 위를 문질러서 거품을 내요. 손바닥, 손등, 손가락 사이, 엄지, 손톱 밑, 손목까지!';
 }
 
 /* ---------- 하루 끝 ---------- */
@@ -3226,18 +3431,25 @@ function rollFriends() {
   let expA = 0, expC = 0;
   const ch = CH();
   // 오늘 내 선택이 반 분위기를 바꿈: 모두 잘 지키면 ×0.55, 모두 안 지키면 ×1.3
-  const badRate = S.log.length ? S.log.filter(function (l) { return l.grade !== 'good'; }).length / S.log.length : 0.5;
+  const hlog = healthLog();
+  const badRate = hlog.length ? hlog.filter(function (l) { return l.grade !== 'good'; }).length / hlog.length : 0.5;
   const choiceF = 0.55 + 0.75 * badRate;
+  // 내가 수칙을 80% 넘게 지킨 날: 처음부터 아팠던 친구 말고 새로 아픈 친구는 1명까지만 (다 지켰는데 반이 무너지는 일 없게)
+  const startN = friends.filter(function (f) { return f.startSick; }).length;
+  const sickHere = friends.filter(function (f) { return f.sick && !f.home; }).length;   // 집에서 쉬는 친구(3일 모드)는 빼고
+  let room = S.keepRate >= 0.8 ? Math.max(0, startN + 1 - sickHere) : 1e9;
   friends.forEach(function (f) {
-    if (f.sick) return;
-    const base = RISK.friendBase[f.tend] * ch.spread * (1 + sickN / 8);
+    if (f.sick || f.immune) return;
+    const base = RISK.friendBase[f.tend] * ch.spread * (1 + sickHere / 8);
     const pa = Math.min(0.6, base * airF * S.classFactor * choiceF * (f.partner ? S.partnerFactor : 1));
     const pc = Math.min(0.6, base * 1.35 * 1.2 * (f.partner ? 2 : 1));
     expA += pa; expC += pc;
-    if (Math.random() < pa) f.sick = true;
+    if (Math.random() < pa) { if (room > 0) { f.sick = true; room--; } else expA -= pa; }
   });
   return Math.min(friends.filter(function (f) { return !f.sick; }).length, Math.max(0, Math.round(expC - expA)) + S.protect);
 }
+// 병원체를 막는 수칙만 셈 (친구 마음 상황은 병에 걸리는 것과 따로)
+function healthLog() { return S.log.filter(function (l) { return l.s.route !== '마음'; }); }
 function endDay() {
   if (S.ending) return; S.ending = true;
   S.mode = 'end'; player.path = null;
@@ -3246,19 +3458,24 @@ function endDay() {
   const Rc = clamp(ch.power + S.careless + 15, 0, 100);
   const p = chance(R), pc = Math.max(chance(Rc), p);
   // 내 선택이 결과를 정한다: 거의 다 지키면(80% 이상) 건강, 절반도 못 지키면 걸림, 그 사이만 확률
-  const goodN = S.log.filter(function (l) { return l.grade === 'good'; }).length, totalN = S.log.length;
+  const hl = healthLog(), goodN = hl.filter(function (l) { return l.grade === 'good'; }).length, totalN = hl.length;
   const keepRate = totalN ? goodN / totalN : 1;
   S.keepRate = keepRate;
   S.infected = keepRate >= 0.8 ? false : keepRate < 0.5 ? true : Math.random() < p;
   const protectedN = rollFriends();
   const sickN = friends.filter(function (f) { return f.sick; }).length;
-  const health = classHealth();
+  // 옮지 않는 병(파상풍)은 반 건강이 늘 100% → 엔딩은 '상처 관리 점수'(지킨 수칙 비율)로 가른다
+  const noSpread = !ch.spread;
+  const health = noSpread ? Math.round(keepRate * 100) : classHealth();
+  if (S.multi) S.multi.hist.push({ day: S.multi.day, health: health, inf: S.infected, keep: Math.round(keepRate * 100) });
+  // 수칙을 절반도 못 지킨 날은 반이 운 좋게 건강해도 최고 엔딩은 아니에요 (그림·제목만 한 단계 낮춤)
+  const endHealth = keepRate < 0.5 ? Math.min(health, 79) : health;
   const rts = S.suddenRT;
   const avgRT = rts.length ? (rts.reduce(function (a, b) { return a + b; }, 0) / rts.length).toFixed(1) + '초' : '-';
   const wrong = S.log.filter(function (l) { return l.grade !== 'good'; });
   const pages = [];
   pages.push(function () {
-    return '<h1>오늘의 기록</h1><div class="stats">' +
+    return '<h1>오늘의 기록' + dayLabel() + '</h1><div class="stats">' +
       stat('점수', S.score + '점') + stat('나는?', S.infected ? ch.name + '에 걸렸어요' : '건강해요') +
       stat('아픈 친구', sickN + '명 / ' + friends.length + '명') + stat('내 덕분에 지켜 낸 친구', protectedN + '명') +
       stat('손 씻기', '비누 ' + S.washCount + '번 · 물만 ' + S.waterCount + '번') + stat('돌발 반응 속도', '평균 ' + avgRT) + '</div>' +
@@ -3272,20 +3489,37 @@ function endDay() {
         : '수칙을 꽤 지켰지만 몇 번 놓친 틈으로 병원체가 들어왔어요. 아래 ❌ 선택을 다시 볼까요?')
       : (kr >= 0.8 ? '수칙을 잘 지켜서 병원체가 몸에 들어오지 못했어요. 오늘도 건강해요!'
         : '오늘은 운이 좋았어요. 놓친 수칙(❌)까지 지키면 걸릴 걱정이 훨씬 줄어요.');
-    const why = S.log.slice(0, 12).map(function (l) {
+    const hl = healthLog(), keepN = hl.filter(function (l) { return l.grade === 'good'; }).length;
+    const why = hl.slice(0, 12).map(function (l) {
       const ok = l.grade === 'good';
       return '<div style="margin:3px 0;color:' + (ok ? '#2f8a41' : '#c0392b') + '">' + (ok ? '✅ ' : '❌ ') + '<b>' + l.s.title + '</b> — ' + l.choice +
         (ok ? ' → 병원체를 막았어요' : ' → 병원체가 들어올 틈이 생겼어요') + '</div>';
     }).join('');
+    const heart = S.log.filter(function (l) { return l.s.route === '마음'; }).map(function (l) {
+      const ok = l.grade === 'good';
+      return '<div style="margin:3px 0;color:' + (ok ? '#b8741a' : '#8a6a3a') + '">' + (ok ? '💛 ' : '🤍 ') + '<b>' + l.s.title + '</b> — ' + l.choice +
+        (ok ? ' → 친구 마음을 지켜 줬어요' : ' → 친구 마음은 지켜 주지 못했어요 (병에 걸리는 것과는 상관없어요)') + '</div>';
+    }).join('');
+    const pct = Math.round(kr * 100);
+    const barCol = kr >= 0.8 ? '#57c26b' : kr < 0.5 ? '#ff8a7a' : '#f2c14e';
     return '<h1>' + (S.infected ? ch.name + '에 걸렸어요' : '오늘은 건강해요') + '</h1><p style="font-size:26px;font-weight:700">' + msg + '</p>' +
-      '<div class="learn"><b>오늘 지킨 수칙 ' + S.log.filter(function (l) { return l.grade === 'good'; }).length + ' / ' + S.log.length + '개</b> — 80% 넘게 지키면 건강, 절반도 못 지키면 병에 걸려요' + why + '</div>' +
-      '<div class="cmp"><div><span style="height:' + Math.round(pc * 280) + 'px;background:#ff9a8a"></span>안 지켰다면<br>' + Math.round(pc * 100) + '%</div>' +
-      '<div><span style="height:' + Math.round(p * 280) + 'px;background:#57c26b"></span>지켜서<br>' + Math.round(p * 100) + '%</div></div>' +
-      '<p style="text-align:center;color:#666">수칙을 다 지켜도 걸릴 확률은 조금 남아요. 그래도 확 줄어들어요!</p>';
+      '<div class="keepbar"><div class="kb-top"><b>오늘 지킨 수칙 ' + keepN + ' / ' + hl.length + '개 (' + pct + '%)</b></div>' +
+      '<div class="kb-track"><i style="width:' + pct + '%;background:' + barCol + '"></i><span class="kb-m" style="left:50%"></span><span class="kb-m" style="left:80%"></span></div>' +
+      '<div class="kb-lab"><span style="left:25%">절반도 못 지킴<br>→ 병에 걸려요</span><span style="left:65%">아슬아슬<br>→ 걸릴 수도</span><span style="left:90%">80% 넘게<br>→ 건강!</span></div></div>' +
+      '<div class="learn">' + why + (heart ? '<div style="margin-top:8px;border-top:1px dashed #e5c98a;padding-top:6px"><b>친구 마음 지키기</b>' + heart + '</div>' : '') + '</div>';
+  });
+  S.endQuiz = makeEndQuiz(ch.no); S.recordSaved = false;
+  pages.push(function () {
+    return '<h1>확인 퀴즈! 오늘 배운 것</h1>' + S.endQuiz.map(function (q, qi) {
+      return '<div class="learn eq"><b>' + (qi + 1) + '. ' + q.q + '</b>' + q.opts.map(function (o, oi) {
+        const cls = q.pick == null ? '' : o.ok ? ' right' : (q.pick === oi ? ' wrong' : ' dim');
+        return '<button class="opt' + cls + '" data-eq="' + qi + '" data-eo="' + oi + '"' + (q.pick == null ? '' : ' disabled') + '><b>' + (oi + 1) + '</b><span>' + o.t + '</span></button>';
+      }).join('') + '</div>';
+    }).join('') + '<p style="text-align:center;color:#666">3문제를 다 맞히면 별 하나를 더 받아요!</p>';
   });
   pages.push(function () {
-    const e = ENDINGS.find(function (e) { return health >= e.min; });
-    return '<h1>' + e.title + '</h1><p>반 건강 ' + health + '% · ' + e.text + '</p><canvas id="end-cv" width="1000" height="460" style="width:100%;border-radius:18px"></canvas>';
+    const e = (noSpread ? ENDINGS_SAFE : ENDINGS).find(function (e) { return endHealth >= e.min; });
+    return '<h1>' + e.title + '</h1><p>' + (noSpread ? '상처 관리 점수 ' : '반 건강 ') + health + '% · ' + e.text + '</p><canvas id="end-cv" width="1000" height="460" style="width:100%;border-radius:18px"></canvas>';
   });
   pages.push(function () {
     return '<h1>나의 다짐 한 줄 쓰기</h1><textarea id="pledge" maxlength="80" placeholder="여기에 직접 써도 되고, 아래 예시를 눌러도 돼요"></textarea>' +
@@ -3294,18 +3528,37 @@ function endDay() {
   });
   pages.push(function () {
     saveDex(ch.key);
-    return '<h1>병 도감 카드를 모았어요!</h1><div class="dex" style="max-width:420px;margin:0 auto">' + dexCard(ch, true) + '</div>' +
+    const quizOk = S.endQuiz.filter(function (q) { return q.pick != null && q.opts[q.pick].ok; }).length;
+    const stars = 1 + (keepRate >= 0.8 ? 1 : 0) + (quizOk === S.endQuiz.length ? 1 : 0);
+    const before = badgeLevel();
+    if (!S.recordSaved) {
+      S.recordSaved = true; saveStars(ch.no, stars);
+      saveRecord({ d: localStamp(), ch: ch.no, keep: Math.round(keepRate * 100), inf: S.infected, health: health, quiz: quizOk, stars: stars, score: S.score });
+    }
+    const after = badgeLevel();
+    const starHow = '<div style="font-size:17px;color:#777">★ 하루를 마쳤어요 · ' + (keepRate >= 0.8 ? '★' : '☆') + ' 수칙 80% 넘게 지키기 · ' + (quizOk === S.endQuiz.length ? '★' : '☆') + ' 확인 퀴즈 ' + quizOk + '/' + S.endQuiz.length + '</div>';
+    return '<div class="starbox"><div class="stars">' + starText(stars) + '</div>' + starHow +
+      (after > before ? '<div class="badge">' + (after === 2 ? '🏆 황금 건강 지킴이 배지를 받았어요! (모든 챕터 별 3개)' : '🏅 건강 지킴이 배지를 받았어요! (모든 챕터 완료)') + '</div>' : '') + '</div>' +
+      '<h1>병 도감 카드를 모았어요!</h1><div class="dex" style="max-width:420px;margin:0 auto">' + dexCard(ch, true) + '</div>' +
       (S.infected ? '<p style="text-align:center;font-weight:700">' + ch.name + '에 걸렸으니 다음 날은 \'아픈 나\' 날이에요. 다른 사람에게 옮기지 않는 게 목표!</p>' : (nextCh() ? '<p style="text-align:center">다음은 챕터 ' + nextCh().no + '. ' + nextCh().name + '!</p>' : '<p style="text-align:center;font-weight:700">모든 챕터를 마쳤어요! 우리 반 건강 지킴이 완성!</p>'));
   });
   showPages(pages, function (i, ov) {
-    if (i === 2) drawEnding(ov.querySelector('#end-cv'), health);
-    if (i === 3) {
+    if (i === 2) ov.querySelectorAll('[data-eq]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        const q = S.endQuiz[+b.dataset.eq]; if (q.pick != null) return;
+        q.pick = +b.dataset.eo; const ok = q.opts[q.pick].ok;
+        if (ok) { SFX.ding(); addScore(30); } else SFX.boo();
+        b.closest('.eq').querySelectorAll('[data-eq]').forEach(function (x, oi) { x.disabled = true; x.classList.add(q.opts[oi].ok ? 'right' : (oi === q.pick ? 'wrong' : 'dim')); });
+      });
+    });
+    if (i === 3) drawEnding(ov.querySelector('#end-cv'), endHealth);
+    if (i === 4) {
       const ta = ov.querySelector('#pledge');
       ov.querySelectorAll('[data-ex]').forEach(function (b) { b.addEventListener('click', function () { ta.value = pledgeEx()[+b.dataset.ex]; savePledge(ta.value); ov.querySelector('#pledge-ok').textContent = '다짐을 저장했어요!'; }); });
       ta.addEventListener('change', function () { savePledge(ta.value); ov.querySelector('#pledge-ok').textContent = '다짐을 저장했어요!'; });
     }
-    if (i === 4) drawDexCanvases(ov);
-  }, S.infected ? [{ text: "다음 날: '아픈 나' 날 시작", cls: 'y', fn: startSickDay }, { text: '처음 화면으로', cls: 'w', fn: showTitle }]
+    if (i === 5) drawDexCanvases(ov);
+  }, S.multi ? multiButtons() : S.infected ? [{ text: "다음 날: '아픈 나' 날 시작", cls: 'y', fn: startSickDay }, { text: '처음 화면으로', cls: 'w', fn: showTitle }]
     : afterButtons());
 }
 function nextCh() { const c = CHAPTERS[S.chapter]; return c && c.ready ? c : null; }
@@ -3316,6 +3569,44 @@ function afterButtons() {
   return b;
 }
 function stat(t, v) { return '<div class="stat">' + t + '<b>' + v + '</b></div>'; }
+/* ---------- 챕터 끝 확인 퀴즈 (각 3문제, 첫 보기가 정답 — 보여 줄 때 섞음) ---------- */
+const END_QUIZ = {
+  1: [['감기는 주로 어떻게 옮을까요?', '기침·재채기 침방울과 손으로', '모기가 물어서', '상한 음식을 먹어서'],
+      ['기침이 날 때 알맞은 행동은?', '옷소매로 입과 코를 가린다', '손바닥으로 입을 가린다', '친구 쪽을 보고 그냥 한다'],
+      ['손은 어떻게 씻어야 할까요?', '비누로 30초 동안 꼼꼼히', '물로만 빠르게 여러 번', '휴지로 쓱 닦기']],
+  2: [['독감은 독한 감기일까요?', '아니요, 독감 바이러스로 생기는 다른 병이에요', '네, 감기가 아주 심해진 거예요', '독감은 사람끼리 옮지 않아요'],
+      ['독감을 미리 막는 좋은 방법은?', '예방 접종을 맞는다', '아플 때까지 기다린다', '찬물로 세수를 자주 한다'],
+      ['열이 나는 친구에게 할 말은?', '"선생님께 말씀드리고 쉬자"', '"비밀로 해 줄게, 같이 놀자"', '"저리 가! 다가오지 마!"']],
+  3: [['눈병은 주로 어떻게 옮을까요?', '눈을 만진 손과 같이 쓴 수건으로', '공기를 타고 아주 멀리까지', '물을 많이 마셔서'],
+      ['눈이 가려울 때는?', '손을 씻고, 눈은 비비지 않는다', '손가락으로 살살 비빈다', '친구 수건으로 닦는다'],
+      ['수건과 베개는?', '각자 따로 쓴다', '가족이니까 같이 쓴다', '깨끗해 보이면 같이 쓴다']],
+  4: [['수족구병에 걸리면 어디에 물집이 생길까요?', '손·발·입안', '머리카락 속', '눈 속']],
+  5: [['무좀은 무엇 때문에 생길까요?', '축축한 발에 사는 곰팡이', '모기에게 물려서', '감기 바이러스 때문에'],
+      ['무좀을 막는 방법은?', '발을 씻고 발가락 사이까지 말린다', '젖은 양말을 그대로 신는다', '친구와 신발을 바꿔 신는다'],
+      ['무좀이 있는 친구를 보면?', '놀리지 않고, 수건·신발만 따로 쓴다', '코를 막고 놀린다', '같이 수건을 쓴다']],
+  6: [['식중독은 무엇 때문에 생길까요?', '상하거나 덜 익은 음식, 더러운 물', '친구의 재채기', '젖은 양말'],
+      ['식중독을 막는 방법은?', '익혀 먹고, 먹기 전에 손 씻기', '냄새나는 우유도 아까우니 마시기', '떨어진 음식을 얼른 주워 먹기'],
+      ['크림빵을 하루 종일 가방에 두었다면?', '먹지 않는다', '크림만 빼고 빵은 먹는다', '친구와 반씩 나눠 먹는다']],
+  7: [['파상풍은 사람끼리 옮을까요?', '아니요, 흙 속 균이 상처로 들어가요', '네, 기침으로 옮아요', '네, 손을 잡으면 옮아요'],
+      ['넘어져서 무릎이 까졌을 때는?', '깨끗한 물로 씻고 어른께 알린다', '상처에 침을 바른다', '숨기고 계속 논다'],
+      ['파상풍을 미리 막는 방법은?', '예방 접종을 제때 맞는다', '밖에서 절대 놀지 않는다', '상처를 손으로 긁는다']],
+};
+END_QUIZ[4].push(['수족구병을 막는 방법은?', '장난감을 만진 뒤 손 씻기, 컵 따로 쓰기', '물집을 손으로 터뜨려 보기', '친구 컵으로 같이 마시기'],
+  ['물집이 난 친구를 보면?', '선생님께 알리고, 물집은 만지지 않는다', '신기해서 손으로 만져 본다', '모르는 척하고 같이 논다']);
+function makeEndQuiz(no) {
+  let qs = END_QUIZ[no];
+  if (!qs) { qs = []; [1, 2, 3, 4, 5, 6, 7].forEach(function (k) { qs = qs.concat(END_QUIZ[k]); }); qs = shuffle(qs).slice(0, 3); }
+  return qs.map(function (q) { return { q: q[0], opts: shuffle([{ t: q[1], ok: true }, { t: q[2] }, { t: q[3] }]), pick: null }; });
+}
+/* ---------- 별·배지·기록 (이 기기에만 저장) ---------- */
+function localStamp() { const t = new Date(), z = function (n) { return String(n).padStart(2, '0'); }; return t.getFullYear() + '-' + z(t.getMonth() + 1) + '-' + z(t.getDate()) + ' ' + z(t.getHours()) + ':' + z(t.getMinutes()); }
+function loadJSON(k, d) { try { return JSON.parse(localStorage.getItem(k) || '') || d; } catch (e) { return d; } }
+function getStars(no) { return loadJSON('sg_stars', {})[no] || 0; }
+function saveStars(no, n) { const st = loadJSON('sg_stars', {}); if ((st[no] || 0) < n) { st[no] = n; try { localStorage.setItem('sg_stars', JSON.stringify(st)); } catch (e) {} } }
+function starText(n) { return '★★★'.slice(0, n) + '☆☆☆'.slice(0, 3 - n); }
+function chapterOpen(no) { return SET.unlockAll || no === 1 || getStars(no - 1) > 0; }
+function badgeLevel() { let all = true, gold = true; CHAPTERS.forEach(function (c) { const n = getStars(c.no); if (!n) all = false; if (n < 3) gold = false; }); return gold ? 2 : all ? 1 : 0; }
+function saveRecord(r) { const a = loadJSON('sg_records', []); a.push(r); try { localStorage.setItem('sg_records', JSON.stringify(a.slice(-200))); } catch (e) {} }
 function savePledge(t) { if (!t.trim()) return; try { const a = JSON.parse(localStorage.getItem('sg_pledges') || '[]'); a.push({ t: t.trim(), d: new Date().toISOString().slice(0, 10) }); localStorage.setItem('sg_pledges', JSON.stringify(a.slice(-50))); } catch (e) {} }
 function showPages(pages, onShow, finalButtons) {
   let i = 0;
@@ -3376,12 +3667,13 @@ function endSickDay() {
   if (S.ending) return; S.ending = true; S.mode = 'end';
   const good = S.log.filter(function (l) { return l.grade === 'good'; }).length;
   const pages = [function () {
-    return '<h1>\'아픈 나\' 날 기록</h1><div class="stats">' + stat('가족 건강', S.family + '%') + stat('잘한 선택', good + ' / ' + S.log.length) + stat('점수', S.score + '점') + '</div>' +
+    return '<h1>\'아픈 나\' 날 기록' + dayLabel() + '</h1><div class="stats">' + stat('가족 건강', S.family + '%') + stat('잘한 선택', good + ' / ' + S.log.length) + stat('점수', S.score + '점') + '</div>' +
       '<p style="font-size:26px;font-weight:700">' + (S.family >= 80 ? '가족 모두 건강하게 지켜 냈어요! 푹 쉬어서 다 나았어요.' : '가족 몇 명이 콜록거려요. 괜찮아요, 다음엔 수건 따로 쓰기와 마스크를 기억해요.') + '</p>' +
       '<p>누구나 걸릴 수 있어요. 아플 때는 쉬고, 다른 사람에게 옮기지 않게 조심하면 돼요.</p>' +
       S.log.filter(function (l) { return l.grade !== 'good'; }).map(function (l) { return '<p><b>' + l.s.title + '</b> → 올바른 수칙: ' + l.s.rule + '</p>'; }).join('');
   }];
-  showPages(pages, null, afterButtons());
+  if (S.multi) S.multi.hist.push({ day: S.multi.day, sick: true, family: S.family });
+  showPages(pages, null, S.multi ? (S.multi.day >= S.multi.total ? [{ text: '3일 결과 보기', cls: 'g', fn: showMultiSummary }] : [{ text: '다 나았어요! 다음 날(' + (S.multi.day + 1) + '일째) 학교 가기', cls: 'g', fn: nextSchoolDay }]) : afterButtons());
 }
 
 /* ---------- 도감 ---------- */
@@ -3424,7 +3716,12 @@ function showTitle() {
   const ov = showOverlay('<div class="panel title-wrap"><canvas id="title-cv" width="520" height="200"></canvas>' +
     '<h1>세균 막기 대작전!</h1><div class="sub">우리 반을 지켜라</div>' +
     '<p>3학년 2학기 과학 4단원 「감염병과 건강한 생활」</p>' +
-    CHAPTERS.filter(function (c) { return c.ready; }).map(function (c, i) { return '<button class="big y" data-start="' + c.no + '"' + (i ? '' : ' data-primary="1"') + '>챕터 ' + c.no + ' ' + c.name + '</button>'; }).join('') + '<br>' +
+    (badgeLevel() ? '<div class="badge" style="margin:0 0 6px">' + (badgeLevel() === 2 ? '🏆 황금 건강 지킴이' : '🏅 건강 지킴이') + '</div><br>' : '') +
+    CHAPTERS.filter(function (c) { return c.ready; }).map(function (c, i) {
+      const open = chapterOpen(c.no), n = getStars(c.no);
+      return '<button class="big ' + (open ? 'y' : 'w') + '" data-start="' + c.no + '"' + (i ? '' : ' data-primary="1"') + (open ? '' : ' disabled title="앞 챕터를 먼저 마쳐요"') + '>' +
+        (open ? '' : '🔒 ') + '챕터 ' + c.no + ' ' + c.name + (open ? '<span class="st">' + starText(n) + '</span>' : '') + '</button>';
+    }).join('') + '<br>' +
     '<button class="big w" id="t-dex">병 도감</button><button class="big w" id="t-teacher">선생님 메뉴</button></div>', 'dim');
   const c = ov.querySelector('#title-cv'), g = c.getContext('2d');
   drawGerm(g, 'germ_cold', 90, 100, 120, false, '#9bd34a');
@@ -3448,16 +3745,18 @@ function showChapterIntro(no) {
     '<div class="learn"><b>오늘 유행하는 병: ' + ch.name + '</b><br>증상: ' + ch.symptoms + '<br>옮는 길: ' + ch.routes.join(', ') + '<br>막는 법: ' + ch.prevent.join(', ') + '</div>' +
     '<div class="learn"><b>움직이는 법</b><br>가고 싶은 곳을 콕 찍으면 걸어가요. 세면대·창문·친구를 찍으면 그 앞까지 가서 해요.<br>' +
     '왼쪽 아래 조이스틱도 쓸 수 있어요. 키보드: 방향키·WASD 이동, 스페이스바 하기, 숫자 1·2·3 고르기</div>' +
-    '<div style="text-align:center;position:sticky;bottom:-20px;padding:10px 0 6px;background:linear-gradient(rgba(255,253,246,0),#fffdf6 35%)"><button class="big y" id="go" data-primary="1"' + (ch.quiz ? ' disabled' : '') + '>' + (ch.quiz ? '퀴즈를 먼저 풀어요' : '하루 시작하기') + '</button></div></div>', 'dim');
+    '<div style="text-align:center;position:sticky;bottom:-20px;padding:10px 0 6px;background:linear-gradient(rgba(255,253,246,0),#fffdf6 35%)"><button class="big y" id="go" data-primary="1"' + (ch.quiz ? ' disabled' : '') + '>' + (ch.quiz ? '퀴즈를 먼저 풀어요' : '하루 시작하기') + '</button>' +
+    '<button class="big g" id="go3"' + (ch.quiz ? ' disabled' : '') + '>3일 이어서 하기</button></div></div>', 'dim');
   const c = ov.querySelector('#cover'), g = c.getContext('2d');
   const rec = IMG['cover_' + no];
-  if (rec) g.drawImage(rec.img, 0, 0, 1000, 360);
+  if (rec) { const sh = rec.w * 360 / 1000; g.drawImage(rec.img, 0, Math.max(0, (rec.h - sh) / 2), rec.w, Math.min(rec.h, sh), 0, 0, 1000, 360); }   // 가운데 띠만 잘라서(늘이지 않게)
   else {
     const grd = g.createLinearGradient(0, 0, 1000, 360); grd.addColorStop(0, '#eaf7d8'); grd.addColorStop(1, '#d6ecff'); g.fillStyle = grd; g.fillRect(0, 0, 1000, 360);
     drawGerm(g, 'germ_' + ch.key, 230, 180, 220, false, ch.color);
     label(g, '챕터 ' + no, 640, 110, 40, '#2d5ca8'); label(g, ch.name, 640, 180, ch.name.length > 6 ? 44 : 64, '#e2574c'); label(g, ch.germName + '를 막아라!', 640, 250, 30, '#555');
   }
   ov.querySelector('#go').addEventListener('click', function () { closeOverlay(); beginDay(); });
+  ov.querySelector('#go3').addEventListener('click', function () { S.multi = { day: 1, total: 3, hist: [] }; closeOverlay(); beginDay(); });
   ov.querySelectorAll('[data-quiz]').forEach(function (b) {
     b.addEventListener('click', function () {
       const go = ov.querySelector('#go'); if (!go.disabled) return;
@@ -3465,7 +3764,7 @@ function showChapterIntro(no) {
       if (ok) { SFX.ding(); addScore(50); } else SFX.boo();
       b.style.borderColor = ok ? '#57c26b' : '#ff8a8a';
       ov.querySelector('#quiz-ans').innerHTML = (ok ? '정답이에요! (+50점) ' : '앗! 다시 알아볼까요? ') + ch.quiz.explain;
-      go.disabled = false; go.textContent = '하루 시작하기';
+      go.disabled = false; go.textContent = '하루 시작하기'; ov.querySelector('#go3').disabled = false;
       ov.querySelectorAll('[data-quiz]').forEach(function (x) { x.removeAttribute('data-k'); });
       S.readText = ov.querySelector('#quiz-ans').innerText;
     });
@@ -3492,7 +3791,8 @@ function openTeacher() {
     '<h2>우리 반 이름</h2><div class="row"><input type="text" id="tm-class" maxlength="12" placeholder="예: 3학년 2반" value="' + (SET.className || '').replace(/"/g, '') + '" style="font-size:22px;padding:8px 12px;border-radius:12px;border:2px solid #e8d6ad;width:240px">' +
     '<span>교실 이름으로 나와요. 이 컴퓨터에만 저장돼요.</span></div>' +
     '<h2>켜고 끄기</h2><div class="row">' +
-    tgl('sudden', '돌발 상황') + tgl('joystick', '조이스틱') + tgl('sound', '소리') + tgl('grid', '길 칸 보기(그림 맞추기용)') + tgl('showTend', '친구 성향 보기(선생님 확인용)') + '</div>' +
+    tgl('unlockAll', '모든 챕터 열기(순서 상관없이)') + tgl('sudden', '돌발 상황') + tgl('joystick', '조이스틱') + tgl('sound', '소리') + tgl('grid', '길 칸 보기(그림 맞추기용)') + tgl('showTend', '친구 성향 보기(선생님 확인용)') + '</div>' +
+    recordsHtml() +
     '<h2>필요한 그림 목록</h2><p>assets 폴더에 아래 이름으로 넣으면 바로 바뀝니다. (목록 파일: assets/그림목록.md)<br>배경이 흰색·초록색인 그림은 \'게임열기.bat\'로 열거나 인터넷 주소로 열면 배경을 자동으로 지웁니다.</p>' + table +
     '<div style="text-align:center"><button class="big" id="tm-close" data-primary="1">닫기</button></div></div>', 'dim');
   function tgl(k, t) { return '<button class="big ' + (SET[k] ? 'g' : 'w') + '" data-tg="' + k + '">' + t + ': ' + (SET[k] ? '켜짐' : '꺼짐') + '</button>'; }
@@ -3504,11 +3804,28 @@ function openTeacher() {
   const mul = ov.querySelector('#tm-mul');
   mul.addEventListener('input', function () { SET.timeMul = +mul.value; saveSet(); ov.querySelector('#tm-mulv').textContent = SET.timeMul; });
   ov.querySelectorAll('[data-ch]').forEach(function (b) { b.addEventListener('click', function () { closeOverlay(); startChapter(+b.dataset.ch); }); });
+  const rc = ov.querySelector('#tm-rec-clear');
+  if (rc) rc.addEventListener('click', function () { if (!confirm('이 기기의 기록·별·다짐을 모두 지울까요? 되돌릴 수 없어요.')) return; ['sg_records', 'sg_stars', 'sg_pledges'].forEach(function (k) { localStorage.removeItem(k); }); closeOverlay(); openTeacher(); });
   ov.querySelector('#tm-sick').addEventListener('click', function () { closeOverlay(); S.chapter = 1; S.score = 0; makePlayer(); makeFriends(); startSickDay(); });
   ov.querySelector('#tm-close').addEventListener('click', function () {
     closeOverlay();
     if (prevMode === 'title') showTitle(); else S.mode = 'play';
   });
+}
+// 선생님용 정리: 이 기기에서 한 판 기록과 다짐 (서버로 보내지 않음)
+function recordsHtml() {
+  const rs = loadJSON('sg_records', []), ps = loadJSON('sg_pledges', []);
+  let h = '<h2>이 기기에서 한 기록 (최근 ' + Math.min(30, rs.length) + '판)</h2>';
+  if (!rs.length) h += '<p>아직 기록이 없어요. 하루를 끝까지 마치면 여기에 쌓여요.</p>';
+  else {
+    const byCh = {}; rs.forEach(function (r) { (byCh[r.ch] = byCh[r.ch] || []).push(r); });
+    h += '<p>' + Object.keys(byCh).map(function (k) { const a = byCh[k], avg = Math.round(a.reduce(function (x, r) { return x + r.keep; }, 0) / a.length); return '챕터 ' + k + ': ' + a.length + '판 · 수칙 평균 ' + avg + '% · 별 최고 ' + starText(getStars(+k)); }).join('<br>') + '</p>';
+    h += '<table><tr><th>날짜</th><th>챕터</th><th>지킨 수칙</th><th>병</th><th>반 건강</th><th>퀴즈</th><th>별</th></tr>' +
+      rs.slice(-30).reverse().map(function (r) { return '<tr><td>' + r.d + '</td><td>' + r.ch + '</td><td>' + r.keep + '%</td><td>' + (r.inf ? '걸림' : '건강') + '</td><td>' + r.health + '%</td><td>' + r.quiz + '/3</td><td>' + starText(r.stars) + '</td></tr>'; }).join('') + '</table>';
+  }
+  if (ps.length) h += '<h2>학생 다짐 (최근 ' + Math.min(20, ps.length) + '개)</h2><p>' + ps.slice(-20).reverse().map(function (p) { return '· ' + String(p.t).replace(/</g, '&lt;') + ' <span style="color:#999">(' + p.d + ')</span>'; }).join('<br>') + '</p>';
+  if (rs.length || ps.length) h += '<div class="row"><button class="big w" id="tm-rec-clear">이 기기 기록 지우기</button></div>';
+  return h;
 }
 function setJoystick() { $('#joy').classList.toggle('hide', !(SET.joystick && S.scene === 'play')); }
 
@@ -3525,6 +3842,7 @@ function hud(force) {
   const h = Math.round(S.hand);
   $('#h-hand').textContent = h; $('#b-hand').style.width = h + '%'; $('#b-hand').style.background = h < 30 ? '#57c26b' : h < 60 ? '#ffc94d' : '#ff6b6b';
   const a = Math.round(S.air);
+  $('#b-air').closest('.hi').style.display = S.zone === 'classroom' ? '' : 'none';   // 교실 공기는 교실에서만
   $('#h-air').textContent = a >= 70 ? '맑음' : a >= 40 ? '보통' : '탁함'; $('#b-air').style.width = a + '%'; $('#b-air').style.background = a >= 70 ? '#5bc0be' : a >= 40 ? '#ffc94d' : '#a58a6b';
   $('#h-health').textContent = (S.sickDay ? S.family : classHealth()) + '%';
   const r = Math.round(riskNow());
@@ -3580,9 +3898,9 @@ cv.addEventListener('pointerdown', function (e) {
 });
 document.querySelectorAll('#hud [data-tip]').forEach(function (h) { h.title = h.dataset.tip; h.addEventListener('click', function () { toast(h.dataset.tip); }); });
 const joyEl = $('#joy'), knob = $('#knob');
-joyEl.addEventListener('pointerdown', function (e) { SFX.init(); joy.on = true; joy.id = e.pointerId; joyEl.setPointerCapture(e.pointerId); joyMove(e); });
+joyEl.addEventListener('pointerdown', function (e) { SFX.init(); joy.on = true; joyEl.classList.add('active'); joy.id = e.pointerId; joyEl.setPointerCapture(e.pointerId); joyMove(e); });
 joyEl.addEventListener('pointermove', function (e) { if (joy.on && e.pointerId === joy.id) joyMove(e); });
-function joyEnd(e) { if (e.pointerId !== joy.id) return; joy.on = false; joy.dx = joy.dy = 0; knob.style.transform = ''; }
+function joyEnd(e) { if (e.pointerId !== joy.id) return; joy.on = false; joyEl.classList.remove('active'); joy.dx = joy.dy = 0; knob.style.transform = ''; }
 joyEl.addEventListener('pointerup', joyEnd); joyEl.addEventListener('pointercancel', joyEnd);
 function joyMove(e) {
   const r = joyEl.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
@@ -3602,6 +3920,7 @@ window.addEventListener('keydown', function (e) {
   const layer = $('#layer');
   if (n >= 1 && n <= 3) { const b = layer.querySelector('[data-k="' + (n - 1) + '"]') || layer.querySelectorAll('.opt')[n - 1]; if (b) { b.click(); return; } }
   if (e.key === ' ' || e.key === 'Enter') {
+    if (S.mode === 'wash' && S.washKey) { S.washKey(); return; }
     if (S.resultsTap) { S.resultsTap(); return; }
     const p = layer.querySelector('[data-primary]'); if (p) { p.click(); return; }
     if (S.mode === 'play' && S.actTarget) interact(S.actTarget);
@@ -3679,7 +3998,7 @@ function updateWorld(dt, full) {
       FX.winds.push({ x: w.tx * TILE + rnd(10, 54), y: 130, t: 0 });
     }
     // 쉬는 시간
-    if (S.zone === 'classroom' && P.id === 'class' && !S.breakTime && (SITUATIONS.some(function (s) { return sitActive(s) && s.period === 'class' && s.trigger.on === 'time' && S.done[s.id]; }) || S.periodT >= P.time * 0.45)) {
+    if (S.zone === 'classroom' && P.id === 'class' && !S.breakTime && (SITUATIONS.some(function (s) { return sitActive(s) && s.period === 'class' && s.trigger.on === 'time' && S.done[s.id]; }) || S.periodT >= P.time * 0.25)) {
       S.breakTime = true; toast('쉬는 시간이에요! 친구들이 돌아다녀요');
       const mv = shuffle(friends).slice(0, CH().moving); mv.forEach(function (f) { f.mode = 'wander'; f.wait = rnd(0, 1.5); });
     }
@@ -3772,7 +4091,7 @@ function updateFx(dt) {
     if (d.open && !d.spreadChecked && d.t > 0.8) {
       d.spreadChecked = true;
       if (S.ambientSpread < ambientCap()) presentFriends().forEach(function (f) {
-        if (!f.sick && f !== d.owner && dist(f.x, f.y, d.x, d.y) < d.r && Math.random() < 0.12 && S.ambientSpread < ambientCap()) {
+        if (!f.sick && !f.immune && f !== d.owner && dist(f.x, f.y, d.x, d.y) < d.r && Math.random() < 0.12 && S.ambientSpread < ambientCap()) {
           S.ambientSpread++; FX.jumps.push({ from: { x: d.x, y: d.y - 50 }, to: f, t: 0, dur: 0.8 });
         }
       });
